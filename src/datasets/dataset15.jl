@@ -1,7 +1,7 @@
 """
     Dataset15
 
-A struct containing UFF Dataset 15 (Nodes) data .
+A struct containing UFF Dataset 15 (Nodes) data.
 
 **Fields**
 - `type::Symbol`: Data set type
@@ -10,7 +10,7 @@ A struct containing UFF Dataset 15 (Nodes) data .
 - `def_cs_num::Vector{Int}`: Definition coordinate system number
 - `disp_cs_num::Vector{Int}`: Displacement coordinate system number
 - `color::Vector{Int}`: Color
-- `coords::Vector{Vector{Float64}}`: 3D coordinates of node in the definition system
+- `node_coords::Matrix{Float64}`: 3D coordinates of node in the definition system
 """
 @show_data struct Dataset15 <: UFFDataset
     # Fields specific to Dataset15

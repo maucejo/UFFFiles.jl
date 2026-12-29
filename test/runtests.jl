@@ -339,7 +339,7 @@ end
             5 => (frequency = 2.0,),
             6 => (eigenvalue = 3.0,),
             7 => (real_eigenvalue = 7.0, imag_eigenvalue = 8.0, real_modalA = 9.0, imag_modalA = 10.0, real_modalB = 11.0, imag_modalB = 12.0),
-            8 => (time = 1.0,)
+            9 => (time = 1.0,)
         )
 
         lines = readlines(joinpath(readpath, "dataset2414_node.unv"))
@@ -349,7 +349,7 @@ end
         lines[14] = join(lpad.(Float64.(1:6), 13))
         lines[15] = join(lpad.(Float64.(7:12), 13))
 
-        for analysis_type in 0:8
+        for analysis_type in sort(collect(keys(real_fields)))
             # Record 9 - field 2
             lines[11] = lines[11][1:10] * lpad(analysis_type, 10) * lines[11][21:end]
 

@@ -6,15 +6,15 @@ A struct containing UFF Dataset 18 (Coordinate systems) data.
 **Fields**
 - `type::Symbol`: Data set type
 - `name::String`: Data set name
-- `cs_num::Int`: Coordinate system number
-- `cs_type::Int`: Coordinate system type
-- `ref_cs_num::Int`: Reference coordinate system number
-- `color::Int`: Color
-- `method_def::Int`: Method of definition
-- `cs_name::String`: Coordinate system name
-- `cs_origin::Vector{Float64}`: Origin of new system specified in reference system
-- `cs_x::Vector{Float64}`: Point on +x axis of the new system specified in reference system
-- `cs_xz::Vector{Float64}`: Point on +xz plane of the new system specified in reference system
+- `cs_num::Vector{Int}`: Coordinate system number
+- `cs_type::Vector{Int}`: Coordinate system type
+- `ref_cs_num::Vector{Int}`: Reference coordinate system number
+- `color::Vector{Int}`: Color
+- `method_def::Vector{Int}`: Method of definition
+- `cs_name::Vector{String}`: Coordinate system name
+- `cs_origin::Vector{Vector{Float64}}`: Origin of new system specified in reference system
+- `cs_x::Vector{Vector{Float64}}`: Point on +x axis of the new system specified in reference system
+- `cs_xz::Vector{Vector{Float64}}`: Point on +xz plane of the new system specified in reference system
 """
 @show_data struct Dataset18 <: UFFDataset
     # Fields specific to Dataset18

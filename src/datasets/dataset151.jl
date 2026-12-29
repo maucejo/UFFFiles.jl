@@ -9,13 +9,13 @@ A struct containing UFF Dataset 151 (Header) data.
 - `model_name::String`: model file name
 - `description::String`: model file description
 - `application::String`: Program which created the dataset
-- `datetime_created::DateTime`: dataset creation date and time
-- `version::String`: version from dataset
-- `version2::String`: version from dataset
+- `datetime_created::String`: dataset creation date and time
+- `version::Int`: version from dataset
+- `version2::Int`: version from dataset
 - `file_type::Int`: file type
-- `datetime_last_saved::DateTime`: dataset last saved date and time
+- `datetime_last_saved::String`: dataset last saved date and time
 - `program::String`: program which created uff file
-- `datetime_written::DateTime`: uff file written date and time
+- `datetime_written::String`: uff file written date and time
 """
 @show_data struct Dataset151 <: UFFDataset
     # Fields specific to Dataset151

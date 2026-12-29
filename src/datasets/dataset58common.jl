@@ -24,7 +24,7 @@ A struct containing UFF Dataset 58 (Function at nodal dof) data.
 - `ord_dtype::Int`: Ordinate data type
 - `num_pts::Int`: Number of points
 - `abs_spacing_type::Int`: Abscissa spacing type
-- `abs_start::Float64`: Abscissa start
+- `abs_min::Float64`: Abscissa minimum
 - `abs_increment::Float64`: Abscissa increment
 - `zval::Float64`: Z-axis value
 - `abs_spec_dtype::Int`: Abscissa specification data type
@@ -51,7 +51,7 @@ A struct containing UFF Dataset 58 (Function at nodal dof) data.
 - `z_temp_unit_exp::Int`: Z-axis temperature unit exponent
 - `z_axis_label::String`: Z-axis label
 - `z_axis_unit_label::String`: Z-axis unit label
-- `abscissa` - Data Values (empty if evenly spaced otherwise filled in)
+- `abscissa::AbstractVector`: Abscissa values (empty if evenly spaced otherwise filled in)
 - `data::AbstractVector`: Data values
 """
 @show_data struct Dataset58 <: UFFDataset

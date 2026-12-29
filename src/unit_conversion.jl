@@ -11,9 +11,9 @@ Note that the mass is defined as F/a and its units will be determined by F & a
 
 **Notes**
 
-convert_to_si!(ds) reads the last encountered 164 dataset and uses its conversion factors for converting subsequent datasets.
+`convert_to_si!(ds)` reads the last encountered 164 dataset and uses its conversion factors for converting subsequent datasets.
 
-convert_to_si!(ds, ds164) provides the conversion factors directly. Worth to use when `ds` does not contain a `Dataset164` or when using broadcasting.
+`convert_to_si!(ds, ds164)` provides the conversion factors directly. Worth to use when `ds` does not contain a `Dataset164` or when using broadcasting.
 
 **Output**
 - `ds`: Dataset with its data converted to SI units.

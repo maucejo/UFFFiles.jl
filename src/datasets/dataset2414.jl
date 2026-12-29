@@ -6,7 +6,7 @@ A struct containing UFF Dataset 2414 (Analysis data) data.
 **Fields**
 - `type::Symbol`: Data set type
 - `name::String`: Data set name
-- `analysis_dlabel::Int`: Analysyis data label
+- `analysis_dlabel::Int`: Analysis data label
 - `analysis_dname::String`: Analysis data name
 - `dataset_location::Int`: Dataset location
 - `id_line1::String`: ID line 1
@@ -138,10 +138,9 @@ For `int_analysis_type` and `real_analysis_type`, the structure is as follows ba
 - If `analysis_type == 9` (Static non-linear):
     - `int_analysis_type` contains:
         - `design_set_ID::Int`
-        - `iteration_ID::Int`
         - `solution_set_ID::Int`
         - `bc::Int`
-        - `load_set::Int`
+        - `time_step_ID::Int`
         - `creation_option::Int`
         - `number_retained::Int`
     - `real_analysis_type` contains:
@@ -965,7 +964,7 @@ function parse_dataset2414(io)
             imag_modalB = real_analysis_type_raw[12]
         )
 
-    elseif analysis_type == 8 # Static non-linear
+    elseif analysis_type == 9 # Static non-linear
         int_analysis_type = (
             design_set_ID = int_analysis_type_raw[1],
             solution_set_ID = int_analysis_type_raw[3],
