@@ -1,0 +1,103 @@
+#import "/.calepin/calepin.typ" as calepin
+#import "/_lib/ui.typ": *
+
+#set document(title: [Release notes])
+#metadata((description: "What changes in each version of UFFFiles.jl.")) <website-metadata>
+
+#calepin.setup(fenced-chunks: false)
+
+#title()
+
+= Unreleased
+
+- Fix the reading of `Dataset2414` for static non-linear analyses, whose analysis type is 9.
+
+- Correct the fields listed in the docstrings of `Dataset15`, `Dataset18`, `Dataset58`, `Dataset151` and `Dataset2414`.
+
+- New documentation website, built with Calepin, and new logo.
+
+= v1.2.2
+
+- Fix installation on Julia 1.10 by relaxing the compatibility bounds of the standard libraries `Dates`, `Printf` and `Test`.
+
+- Fix `collect_to_mat` for `Dataset58`: the abscissa is now correct when it does not start at 0, and the stored abscissa is returned for unevenly spaced data.
+
+- Fix `connectivity_matrix`, which always threw an error.
+
+- Fix the reading of `Dataset2414`, which always threw an error: `int_analysis_type`, `real_analysis_type`, `data_info` and `data_value` are now correctly returned.
+
+- Fix the reading of `Dataset2414` data values: integer data written by `writeuff` can be read back, complex data at nodes on elements or at points can span several lines, and expanded data (expansion code 2) are correctly ordered. For data at points, `data_value` now contains one row per point and one column per value, as expected by `writeuff`.
+
+= v1.2.1
+
+- Fix a minor issue in `fileio_save`.
+
+= v1.2.0
+
+*Breaking changes*
+
+- Add FileIO integration to allow reading and writing UFF files using the `load` and `save` functions from the FileIO package.
+
+= v1.1.0
+
+*Breaking changes*
+
+- Add `collect_to_mat` function to replace `dataset55_to_mat` and `dataset58_to_mat` functions. This new function can handle both `Dataset55` and `Dataset58` objects.
+
+- Add `convert_to_si!` function that can convert units of multiple datasets at once.
+
+- `Dataset55` struct now include `r7` and `r8` fields as named tuples to store the raw data from lines 7 and 8 of the dataset block. The previous `r7_raw` and `r8_raw` constructor fields have been removed.
+
+- `Dataset2414` struct now include `int_analysis_type`, `real_analysis_type`, `data_info`, and `data_value` fields as named tuples and arrays to store the parsed data from the dataset block. The previous `int_analysis_type_raw`, `real_analysis_type_raw`, `data_info_raw`, and `data_value_raw` constructor fields have been removed.
+
+= v1.0.2
+
+- Improve internals implementation to deal with files that have inconsistent line header.
+
+- Implementation of tests to check for correct reading and writing of the supported datasets.
+
+= v1.0.1
+
+- Minor changes to the internals to avoid errors when reading files.
+
+= v1.0.0
+
+*Breaking changes*
+
+- Refactoring of the code to reduce the memory footprint when parsing UFF files.
+
+- Add `supported_file_extensions` function to list supported UFF file extensions.
+
+- Add `srdc_doc` function to access to the original documentation for supported datasets.
+
+- `readuff` and `writeuff` functions now check the file extension and throw an error if it is not supported.
+
+- Datasets
+  - Add `Dataset1858`. Thanks to #link("https://github.com/Spectrum-Tec")[\@JakeZw] for submitting the PR.
+
+  - `readuff` and `writeuff` now can now read and write binary `Dataset58`. Thanks to #link("https://github.com/Spectrum-Tec")[\@JakeZw] for submitting the PR.
+
+  - `conversion_factors` field in `Dataset164` struct has been modified in favor of individual names for scaling factors. This change improves fields clarity. Thanks to #link("https://github.com/Spectrum-Tec")[\@JakeZw] for submitting the PR.
+
+  - `node_coords` field in `Dataset15` struct has been changed from `Vector{Vector{Float64}}` to `Matrix{Float64}` for easier manipulation of node coordinates and consistency with `Dataset2411`.
+
+
+= v0.2.1
+
+*Internals changes only*
+
+- Skipping unsupported dataset blocks during UFF file parsing, with a warning message instead of throwing an error.
+
+- Remove `parse_dataset` function in favor of `getfield(UFFFiles, Symbol("parse_dataset", dtype))` calls in `read_uff` function. Thanks to #link("https://github.com/Spectrum-Tec")[\@JakeZw]
+
+- Modify `parse_dataset58` to handle lines without spacing between values.
+
+- Use multiple dispatch to write dataset blocks in a more modular way.
+
+= v0.2.0
+
+- Implementation of writing functionality for all the datasets in the package.
+
+= v0.1.0
+
+- Initial release of the package

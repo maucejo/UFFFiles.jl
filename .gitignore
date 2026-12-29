@@ -4,6 +4,7 @@
 /test/datasets/written_datasets
 /docs/_site
 /docs/_freeze
+/docs_quarto
 /old_src
 .DS_Store
 /old_src

@@ -1,0 +1,778 @@
+/* UFFFiles.jl: blue of Julia, with touches of red, green and purple, on the public --calepin-* tokens. */
+
+:root {
+  --uf-blue: #4063d8;
+  --uf-red: #cb3c33;
+  --uf-green: #389826;
+  --uf-purple: #9558b2;
+  --uf-tint: #f6f7fb;
+  --uf-shadow: 0 1px 2px rgb(25 35 80 / 6%), 0 18px 48px -18px rgb(40 60 140 / 28%);
+
+  --calepin-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --calepin-font-heading: var(--calepin-font-body);
+  --calepin-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --pico-font-family-sans-serif: var(--calepin-font-body);
+  --pico-font-family-monospace: var(--calepin-font-mono);
+  --pf-font: var(--calepin-font-body);
+
+  --calepin-color-background: #ffffff;
+  --calepin-color-text: #1f2540;
+  --calepin-color-muted: #59617f;
+  --calepin-color-border: #e2e6f1;
+  --calepin-color-accent: #3a5ccc;
+  --calepin-color-accent-hover: #2b46a8;
+  --calepin-color-accent-strong: #4063d8;
+  --calepin-color-accent-strong-hover: #3352bd;
+  --calepin-color-accent-contrast: #ffffff;
+  --calepin-surface: #ffffff;
+  --calepin-surface-muted: var(--uf-tint);
+  --calepin-surface-raised: #ffffff;
+  --calepin-surface-code: var(--uf-tint);
+
+  --calepin-radius-sm: 6px;
+  --calepin-radius-md: 10px;
+  --calepin-radius-lg: 16px;
+  --calepin-sidebar-width: 16rem;
+  --calepin-toc-width: 13rem;
+  --calepin-shell-gap: 2.5rem;
+  --calepin-wide-width: 72rem;
+  --calepin-topbar-height: 3.75rem;
+}
+
+html[data-theme="dark"] {
+  --uf-blue: #8aa2f0;
+  --uf-red: #ee8079;
+  --uf-green: #74cb62;
+  --uf-purple: #c79adc;
+  --uf-tint: #171b29;
+  --uf-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 24px 60px -20px rgb(0 0 0 / 70%);
+  --calepin-color-background: #0f121c;
+  --calepin-color-text: #dfe3f1;
+  --calepin-color-muted: #9aa3bd;
+  --calepin-color-border: #272d40;
+  --calepin-color-accent: #93aaf5;
+  --calepin-color-accent-hover: #b6c6fa;
+  --calepin-color-accent-strong: #4063d8;
+  --calepin-color-accent-strong-hover: #5677e2;
+  --calepin-color-accent-contrast: #ffffff;
+  --calepin-surface: #0f121c;
+  --calepin-surface-muted: #171b29;
+  --calepin-surface-raised: #161a27;
+  --calepin-surface-inset: #0b0e16;
+  --calepin-surface-code: #151926;
+  --calepin-surface-output: #171b29;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --uf-blue: #8aa2f0;
+    --uf-red: #ee8079;
+    --uf-green: #74cb62;
+    --uf-purple: #c79adc;
+    --uf-tint: #171b29;
+    --uf-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 24px 60px -20px rgb(0 0 0 / 70%);
+    --calepin-color-background: #0f121c;
+    --calepin-color-text: #dfe3f1;
+    --calepin-color-muted: #9aa3bd;
+    --calepin-color-border: #272d40;
+    --calepin-color-accent: #93aaf5;
+    --calepin-color-accent-hover: #b6c6fa;
+    --calepin-color-accent-strong: #4063d8;
+    --calepin-color-accent-strong-hover: #5677e2;
+    --calepin-color-accent-contrast: #ffffff;
+    --calepin-surface: #0f121c;
+    --calepin-surface-muted: #171b29;
+    --calepin-surface-raised: #161a27;
+    --calepin-surface-inset: #0b0e16;
+    --calepin-surface-code: #151926;
+    --calepin-surface-output: #171b29;
+  }
+}
+
+body { -webkit-font-smoothing: antialiased; }
+
+/* ---------------------------------------------------------------- Top bar */
+
+.calepin-website-topbar .calepin-site-logo { height: 1.75rem; }
+.calepin-website-topbar .calepin-site-brand svg { fill: none; }
+.calepin-website-topbar .calepin-site-brand { display: inline-flex; align-items: center; gap: 0.6rem; }
+.calepin-site-brand-text { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.02em; }
+.uf-brand-ext { color: var(--calepin-color-muted); font-weight: 500; }
+
+.calepin-website-topbar nav a:not(.calepin-site-brand) {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.calepin-website-topbar nav a:not(.calepin-site-brand):hover,
+.calepin-website-topbar nav a:not(.calepin-site-brand)[aria-current] { color: var(--calepin-color-accent); }
+
+.calepin-website-topbar nav a .calepin-nav-icon svg {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* ---------------------------------------------------------------- Sidebar */
+
+.calepin-website-sidebar { scrollbar-width: none; }
+.calepin-website-sidebar::-webkit-scrollbar { display: none; }
+
+.calepin-website-sidebar nav p {
+  margin: 1.4rem 0 0.35rem;
+  color: var(--calepin-color-text);
+  font-size: 0.8rem;
+}
+
+.calepin-website-sidebar nav p:first-child { margin-top: 0; }
+
+.calepin-website-sidebar a {
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--calepin-radius-sm);
+  color: var(--calepin-color-muted);
+  font-size: 0.88rem;
+  font-weight: 450;
+  text-decoration: none;
+}
+
+.calepin-website-sidebar a:hover { color: var(--calepin-color-text); background: var(--calepin-surface-muted); }
+
+.calepin-website-sidebar a.active,
+.calepin-website-sidebar a[aria-current] {
+  color: var(--calepin-color-accent);
+  background: color-mix(in srgb, var(--calepin-color-accent) 10%, transparent);
+  font-weight: 450;
+}
+
+/* ---------------------------------------------------------------- Content */
+
+.calepin-website-main:not(.calepin-website-main--landing) { max-width: 50rem; font-size: 0.97rem; }
+
+.calepin-website-main h1,
+.calepin-website-main h2,
+.calepin-website-main h3 { letter-spacing: -0.02em; text-wrap: balance; }
+
+.calepin-website-main h1 { font-size: 2.2rem; font-weight: 750; line-height: 1.15; }
+.calepin-website-main h2 { margin-top: 3rem; font-size: 1.45rem; font-weight: 680; }
+.calepin-website-main h3 { margin-top: 2rem; font-size: 1.12rem; font-weight: 650; }
+
+.calepin-website-main :is(h2, h3) { scroll-margin-top: calc(var(--calepin-topbar-height) + 1rem); }
+
+.calepin-website-main :is(p, li, td) a { font-weight: 500; text-decoration: none; }
+.calepin-website-main :is(p, li, td) a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.uf-lead { margin-bottom: 2rem; color: var(--calepin-color-muted); font-size: 1.12rem; line-height: 1.6; }
+
+/* Plain inline element: Pico makes it a block that cannot wrap. */
+.calepin-website-main :is(p, li, dd, td, th, span, figcaption, .calepin-callout) code:not(pre code) {
+  display: inline;
+  padding: 0.14em 0.38em;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--calepin-color-accent) 9%, transparent);
+  color: inherit;
+  font-size: 0.86em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.calepin-website-main pre { border: 1px solid var(--calepin-color-border); border-radius: var(--calepin-radius-md); }
+.calepin-website-main pre code { font-size: 0.82rem; line-height: 1.65; }
+
+.calepin-website-main table { width: 100%; font-size: 0.9rem; }
+.calepin-website-main table :is(td, th) { padding: 0.6rem 0.8rem; text-align: left; vertical-align: top; background: none; }
+.calepin-website-main table thead th {
+  border-bottom: 1px solid var(--calepin-color-border);
+  color: var(--calepin-color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Steps */
+.calepin-website-main ol { padding-left: 0; counter-reset: step; list-style: none; }
+.calepin-website-main ol > li {
+  position: relative;
+  margin-bottom: 0.9rem;
+  padding-left: 2.4rem;
+  counter-increment: step;
+  list-style: none;
+}
+.calepin-website-main ol > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0.05rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--calepin-color-accent) 13%, transparent);
+  color: var(--calepin-color-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.calepin-website-main kbd {
+  padding: 0.12em 0.45em;
+  border: 1px solid var(--calepin-color-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--calepin-surface-raised);
+  color: var(--calepin-color-text);
+  font-family: var(--calepin-font-body);
+  font-size: 0.8em;
+  font-weight: 550;
+}
+
+/* ---------------------------------------------------------------- Cards */
+
+.uf-cards { display: grid; gap: 1rem; margin: 1.6rem 0; }
+.uf-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.uf-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.uf-blue { --tone: var(--uf-blue); }
+.uf-red { --tone: var(--uf-red); }
+.uf-green { --tone: var(--uf-green); }
+.uf-purple { --tone: var(--uf-purple); }
+
+.uf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.35rem 1.4rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: var(--calepin-radius-lg);
+  background: var(--calepin-surface-raised);
+  color: var(--calepin-color-text);
+  text-decoration: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+a.uf-card:hover, a.uf-card:focus-visible {
+  border-color: var(--tone);
+  box-shadow: var(--uf-shadow);
+  color: var(--calepin-color-text);
+  text-decoration: none;
+}
+.uf-card-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  color: var(--tone);
+}
+.uf-icon { width: 1.3rem; height: 1.3rem; }
+.uf-card-title { font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; }
+.uf-card-body { color: var(--calepin-color-muted); font-size: 0.9rem; line-height: 1.55; }
+
+/* ---------------------------------------------------------------- Landing */
+
+.calepin-website-main--landing { padding-top: 4.5rem; }
+
+.uf-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 2rem 0 0; }
+.uf-button {
+  padding: 0.68rem 1.4rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 10px;
+  background: var(--calepin-surface-raised);
+  color: var(--calepin-color-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.18s, background-color 0.18s;
+}
+.uf-button:hover { border-color: var(--calepin-color-accent); color: var(--calepin-color-accent); text-decoration: none; }
+.uf-button.uf-primary { border-color: transparent; background: var(--calepin-color-accent-strong); color: #fff; }
+.uf-button.uf-primary:hover { background: var(--calepin-color-accent-strong-hover); color: #fff; }
+
+.calepin-website-main--landing h2 { margin: 6rem 0 0.6rem; font-size: clamp(1.6rem, 3vw, 2.15rem); font-weight: 750; letter-spacing: -0.03em; }
+.calepin-website-main--landing h2 + .uf-lead { max-width: 44rem; }
+
+.uf-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
+/* Examples to compare, each under its title, start at the same height. */
+.calepin-website-main:not(.calepin-website-main--landing) .uf-split { align-items: start; margin-bottom: 1.5rem; }
+.uf-split figure { margin: 0; }
+.uf-split pre { margin: 0; }
+
+@media (max-width: 60rem) {
+  .uf-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .uf-split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .uf-cols-2, .uf-cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .calepin-website-main--landing { padding-top: 2.5rem; }
+  .calepin-website-main--landing h2 { margin-top: 4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) { .uf-card, .uf-button { transition: none; } }
+
+.calepin-site-footer { margin-top: 3rem; border-top: 1px solid var(--calepin-color-border); font-size: 0.85rem; }
+
+/* ---------------------------------------------------------------- Adjustments of the parent theme */
+
+.calepin-website-topbar nav li > a[aria-label="GitHub"],
+.calepin-website-topbar nav a .calepin-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.calepin-website-sidebar nav { overflow: visible; }
+.calepin-website-sidebar nav p, .calepin-website-sidebar nav p strong, .calepin-website-toc-title {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.calepin-website-sidebar nav p { padding-left: 0.7rem; font-size: 0.86rem; }
+.calepin-website-sidebar nav :is(ul, li) { margin: 0; padding: 0; }
+.calepin-website-sidebar nav li a { display: block; margin: 0; overflow-wrap: anywhere; word-break: normal; }
+
+.calepin-website-toc a { color: var(--calepin-color-muted); font-size: 0.84rem; }
+.calepin-website-toc a:is(.active, [aria-current]) {
+  background: none;
+  color: var(--calepin-color-accent);
+  font-weight: 550;
+}
+
+.calepin-website-main .calepin-callout {
+  border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: var(--calepin-radius-md);
+}
+
+@media (min-width: 40rem) {
+  .calepin-website-main:not(.calepin-website-main--landing) table { display: table; width: 100%; max-width: 100%; }
+}
+
+.calepin-website-main ul > li { list-style: disc; }
+.calepin-website-main ul > li::marker { color: var(--calepin-color-accent); }
+
+.uf-separator { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.calepin-website-main td, .calepin-website-main th { position: relative; }
+
+.calepin-website-sidebar nav li a { line-height: 1.35; }
+.calepin-website-sidebar nav li { line-height: 1; }
+
+
+/* ---------------------------------------------------------------- Search */
+
+.calepin-website-topbar .uf-search-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: auto;
+  height: 2.4rem;
+  margin: 0;
+  padding: 0 0.6rem 0 0.75rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 10px;
+  background: var(--calepin-surface-muted);
+  color: var(--calepin-color-muted);
+  font-size: 0.86rem;
+  font-weight: 450;
+  line-height: 1;
+  box-shadow: none;
+  transition: border-color 0.18s, color 0.18s;
+}
+.calepin-website-topbar .uf-search-button:is(:hover, :focus-visible) {
+  border-color: var(--calepin-color-accent);
+  color: var(--calepin-color-text);
+}
+.uf-search-button svg { width: 0.95rem; height: 0.95rem; }
+.uf-search-label { padding-right: 2.2rem; }
+
+:is(.uf-search-button, .uf-search) kbd {
+  padding: 0.2rem 0.38rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 5px;
+  background: var(--calepin-surface-raised);
+  color: var(--calepin-color-muted);
+  font-family: var(--calepin-font-body);
+  font-size: 0.7rem;
+  font-weight: 550;
+  line-height: 1;
+}
+
+html.uf-search-open { overflow: hidden; scrollbar-gutter: stable; }
+
+/* Pico makes every dialog fill the window. */
+dialog.uf-search {
+  position: fixed;
+  inset: 0;
+  display: none;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 4rem 1rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--calepin-color-text);
+  backdrop-filter: none;
+}
+dialog.uf-search[open] { display: flex; align-items: flex-start; justify-content: center; }
+dialog.uf-search::backdrop { background: rgb(12 14 30 / 55%); backdrop-filter: blur(3px); }
+
+.uf-search-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(100%, 48rem);
+  max-height: calc(100vh - 8rem);
+  max-height: calc(100dvh - 8rem);
+  padding: 0.8rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 14px;
+  background: var(--calepin-color-background);
+  box-shadow: 0 24px 70px -12px rgb(10 12 40 / 45%);
+}
+
+.uf-search-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 0.5rem 0 0.85rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 9px;
+}
+.uf-search-bar:focus-within { border-color: var(--calepin-color-accent); }
+.uf-search-bar svg { flex: none; width: 1.1rem; height: 1.1rem; color: var(--calepin-color-muted); }
+
+.uf-search .uf-search-bar input.uf-search-input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 2.9rem;
+  margin: 0;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--calepin-color-text);
+  font-size: 1rem;
+}
+
+.uf-search .uf-search-action {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: auto;
+  margin: 0;
+  padding: 0.45rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--calepin-color-muted);
+  font-size: 0.88rem;
+  line-height: 1;
+  box-shadow: none;
+}
+.uf-search .uf-search-action:is(:hover, :focus-visible):not(:disabled) { background: var(--calepin-surface-muted); }
+.uf-search .uf-search-action:focus-visible { outline: 2px solid var(--calepin-color-accent); }
+.uf-search .uf-search-action:disabled { opacity: 0.4; }
+.uf-search .uf-search-action[aria-pressed="true"] svg,
+.uf-search .uf-search-action:hover:not(:disabled) svg { color: var(--calepin-color-accent); }
+.uf-search .uf-search-close { display: none; }
+
+.uf-search-results {
+  display: grid;
+  gap: 0.4rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.uf-search-results:empty { display: none; }
+.uf-search-results li { margin: 0; padding: 0; list-style: none; }
+.uf-search-results a {
+  display: block;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--calepin-surface-muted);
+  color: var(--calepin-color-text);
+  text-decoration: none;
+}
+.uf-search-results [aria-selected="true"] a { border-color: var(--calepin-color-accent); }
+
+.uf-search-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; font-size: 0.92rem; font-weight: 500; line-height: 1.4; }
+.uf-search-sign { color: var(--calepin-color-accent); opacity: 0.7; }
+.uf-search-separator { color: var(--calepin-color-muted); }
+
+.uf-search-excerpt { display: none; margin: 0.35rem 0 0; color: var(--calepin-color-muted); font-size: 0.84rem; line-height: 1.5; overflow-wrap: anywhere; }
+.uf-search.is-detailed .uf-search-excerpt { display: block; }
+
+.uf-search mark {
+  padding: 0 0.12em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--calepin-color-accent) 20%, transparent);
+  color: var(--calepin-color-accent);
+}
+
+.uf-search-status { margin: 0; padding: 1.2rem 0; color: var(--calepin-color-muted); font-size: 0.9rem; text-align: center; }
+.uf-search-status:is([hidden], :empty) { display: none; }
+
+.uf-search-hints { display: flex; flex: none; flex-wrap: wrap; gap: 0.4rem 1.1rem; color: var(--calepin-color-muted); font-size: 0.78rem; }
+.uf-search-hints span { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+/* The calepin theme hides the items of the top bar at this width, except its own search button. */
+@media (max-width: 56rem) {
+  .calepin-website-topbar nav > ul:last-child > .uf-search-item { display: block; }
+}
+@media (max-width: 48rem) {
+  .uf-search-label, .uf-search-keys { display: none; }
+  .calepin-website-topbar .uf-search-button { width: 2.5rem; padding: 0; justify-content: center; border-color: transparent; background: none; }
+  dialog.uf-search { padding: 0; }
+  .uf-search-box { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
+  .uf-search .uf-search-close { display: inline-grid; color: var(--calepin-color-accent); }
+  .uf-search-hints { display: none; }
+}
+@media (hover: none) { .uf-search-hints { display: none; } }
+@media (prefers-reduced-motion: reduce) { .uf-search-button { transition: none; } }
+
+/* ---------------------------------------------------------------- Home page */
+
+.calepin-website-main--landing { position: relative; z-index: 0; width: 100%; max-width: none; overflow-x: clip; background: none; }
+.calepin-website-main--landing .landing-page { width: min(100% - 2.5rem, var(--calepin-wide-width)); margin-inline: auto; }
+
+.uf-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 3rem;
+  align-items: center;
+}
+.uf-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -8rem -20vw auto;
+  height: 38rem;
+  background:
+    radial-gradient(30rem 20rem at 76% 48%, color-mix(in srgb, var(--uf-blue) 24%, transparent), transparent 70%),
+    radial-gradient(26rem 16rem at 90% 24%, color-mix(in srgb, var(--uf-purple) 14%, transparent), transparent 70%);
+}
+.uf-hero-image { display: grid; place-items: center; }
+.uf-hero-image img { width: min(100%, 17rem); height: auto; filter: drop-shadow(0 24px 40px rgb(43 70 168 / 28%)); }
+
+.uf-version {
+  display: inline-block;
+  margin-bottom: 1.2rem;
+  padding: 0.28rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--calepin-color-accent) 30%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--calepin-color-accent) 8%, transparent);
+  color: var(--calepin-color-accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+a.uf-version:hover { border-color: var(--calepin-color-accent); text-decoration: none; }
+
+.calepin-website-main .uf-hero h1 {
+  margin: 0;
+  font-size: clamp(2.3rem, 5vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.07;
+  letter-spacing: -0.04em;
+}
+.uf-hero h1 span { color: var(--calepin-color-accent); }
+.uf-tagline { max-width: 36rem; margin: 1.3rem 0 0; color: var(--calepin-color-muted); font-size: 1.13rem; line-height: 1.6; }
+
+.uf-install {
+  display: inline-flex;
+  gap: 0.7rem;
+  margin-top: 1.5rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 10px;
+  background: var(--calepin-surface-code);
+  font-family: var(--calepin-font-mono);
+  font-size: 0.87rem;
+}
+.uf-install span:first-child { color: var(--calepin-color-accent); font-weight: 600; user-select: none; }
+
+/* Chips: datasets and file extensions */
+.uf-chips { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.4rem 0; }
+.uf-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 10px;
+  background: var(--calepin-surface-raised);
+  color: var(--calepin-color-muted);
+  font-size: 0.88rem;
+  text-decoration: none;
+  transition: border-color 0.18s;
+}
+.uf-chip b { color: var(--calepin-color-text); font-family: var(--calepin-font-mono); font-weight: 650; }
+a.uf-chip:is(:hover, :focus-visible) { border-color: var(--calepin-color-accent); color: var(--calepin-color-text); text-decoration: none; }
+
+.uf-split > div { min-width: 0; }
+
+@media (max-width: 56rem) {
+  .uf-hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; justify-items: center; text-align: center; }
+  .uf-hero-image { order: -1; }
+  .uf-hero-image img { width: 9rem; }
+  .uf-tagline { margin-inline: auto; }
+  .uf-actions { justify-content: center; }
+}
+
+/* ---------------------------------------------------------------- API and specifications */
+
+.calepin-website-main pre code .uf-call { color: #7b3fa0; }
+html[data-theme="dark"] pre code .uf-call { color: #d2a8ff; }
+@media (prefers-color-scheme: dark) { html:not([data-theme]) pre code .uf-call { color: #d2a8ff; } }
+
+:is(.uf-api, .uf-spec) {
+  margin: 1.4rem 0;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: var(--calepin-radius-lg);
+  background: var(--calepin-surface-raised);
+}
+.uf-api { padding: 0 1.4rem 0.9rem; }
+.uf-api:has(:target) { border-color: var(--calepin-color-accent); }
+.uf-api > :last-child { margin-bottom: 0.4rem; }
+
+.uf-api-head, .uf-spec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 1.4rem;
+  border-bottom: 1px solid var(--calepin-color-border);
+}
+.uf-api-head { margin: 0 -1.4rem 1.1rem; }
+.uf-spec-head { font-size: 0.9rem; font-weight: 600; }
+.uf-api-head > * { margin: 0; }
+.uf-api-head p { margin: 0; line-height: 1; }
+.calepin-website-main .uf-api-head h3 { margin: 0; line-height: 1.4; font-size: 1.05rem; }
+.calepin-website-main .uf-api-head h3 code { padding: 0; background: none; font-size: 1em; font-weight: 700; overflow-wrap: anywhere; }
+
+.uf-kind {
+  flex: none;
+  padding: 0.18rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  color: var(--tone);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+/* Fields of a dataset: the names stay on one line, the descriptions take the rest */
+.calepin-website-main table.uf-fields { display: table; width: 100%; margin: 0.8rem 0 1.2rem; }
+.calepin-website-main table.uf-fields td:nth-child(-n+2) code { background: none; padding: 0; overflow-wrap: anywhere; }
+.calepin-website-main table.uf-fields td:first-child code { color: var(--calepin-color-text); font-weight: 650; }
+.calepin-website-main table.uf-fields td:nth-child(2) code { color: var(--uf-purple); }
+
+.uf-spec { overflow: hidden; }
+.calepin-website-main .uf-spec pre {
+  max-height: min(38rem, 72vh);
+  margin: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+}
+.calepin-website-main .uf-spec pre code { font-size: 0.76rem; line-height: 1.55; }
+
+@media (max-width: 40rem) {
+  .uf-api { padding-inline: 1rem; }
+  .uf-api-head { margin-inline: -1rem; padding-inline: 1rem; }
+  /* Name and type on the first line, description below */
+  .calepin-website-main table.uf-fields thead { display: none; }
+  .calepin-website-main table.uf-fields :is(tbody, tr) { display: block; }
+  .calepin-website-main table.uf-fields tr { padding: 0.55rem 0; border-bottom: 1px solid var(--calepin-color-border); }
+  .calepin-website-main table.uf-fields td { display: inline; padding: 0 0.5rem 0 0; border: 0; }
+  .calepin-website-main table.uf-fields td:last-child { display: block; padding-top: 0.15rem; color: var(--calepin-color-muted); }
+}
+
+/* ---------------------------------------------------------------- "On this page" */
+
+/* Subsections outside the current section (theme/js/toc-popup.js) */
+.calepin-website-toc nav li.uf-toc-hidden {
+  display: none;
+}
+
+/* Narrow screens (breakpoint of Calepin, which hides the table): button at the bottom right
+   opening the table as a pop-up panel (theme/js/toc-popup.js). Both stay below the backdrop of the
+   navigation drawer. */
+.uf-toc-button {
+  display: none;
+}
+
+@media screen and (max-width: 56rem) {
+  .uf-toc-button {
+    position: fixed;
+    right: calc(1rem + env(safe-area-inset-right, 0px));
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    z-index: calc(var(--calepin-z-backdrop, 25) - 1);
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    color: var(--calepin-color-accent-contrast);
+    background: var(--calepin-color-accent-strong);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+
+  .uf-toc-button:focus-visible {
+    outline: 2px solid var(--calepin-color-accent);
+    outline-offset: 3px;
+  }
+
+  .uf-toc-button svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  :is(.calepin-website-toc, .uf-home-menu).uf-toc-open {
+    position: fixed;
+    top: auto;
+    right: calc(1rem + env(safe-area-inset-right, 0px));
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    z-index: calc(var(--calepin-z-backdrop, 25) - 1);
+    display: block;
+    box-sizing: border-box;
+    width: min(20rem, 100vw - 2rem);
+    max-height: min(28rem, 100dvh - var(--calepin-topbar-height) - 6rem);
+    padding: 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--calepin-color-border);
+    border-radius: var(--calepin-radius-md);
+    background: var(--calepin-color-background);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  }
+
+  .uf-toc-open a {
+    padding-block: 0.4rem;      /* touch targets */
+  }
+
+  .uf-toc-open nav li.uf-toc-hidden {
+    display: block;
+  }
+}
+
+/* Menu of the pages without a table of contents, only on narrow screens */
+.uf-home-menu { display: none; background: var(--calepin-color-background); }
+.uf-home-menu p { margin: 0.9rem 0 0.2rem; padding-left: 0.6rem; font-size: 0.84rem; font-weight: 650; }
+.uf-home-menu p:first-child { margin-top: 0; }
+.uf-home-menu nav { display: block; }
+.uf-home-menu nav :is(ul, li):is(ul, li) { margin: 0; padding: 0; list-style: none; }
+.uf-home-menu a { display: block; margin: 0; padding: 0.4rem 0.6rem; border-radius: var(--calepin-radius-sm); color: var(--calepin-color-muted); font-size: 0.9rem; line-height: 1.35; text-decoration: none; }
+.uf-home-menu a:hover { background: var(--calepin-surface-muted); color: var(--calepin-color-text); }

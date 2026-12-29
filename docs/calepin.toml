@@ -1,0 +1,132 @@
+# UFFFiles.jl documentation, built with Calepin (https://vincentarelbundock.github.io/calepin).
+#
+#   ./build.sh            # update the API reference and build into _site/
+#   ./build.sh --serve    # live preview
+#
+# See README.md for details.
+
+title = "UFFFiles.jl"
+description = "Read and write Universal File Format (UFF) files in Julia."
+base-url = "https://maucejo.github.io/UFFFiles.jl"
+
+theme = "./theme"
+logo = "assets/favicon.svg"
+logo-alt = "UFFFiles.jl"
+favicon = "assets/favicon.svg"
+image = "assets/logo.svg"
+theme-color = "#4063D8"
+
+output-dir = "_site"
+asset-dir = "_calepin" # GitHub Pages does not serve dot-directories
+pdf = false
+typ = false
+minify = true
+search = "pagefind"
+
+highlight-light = "theme/syntax/light.tmTheme"
+highlight-dark = "theme/syntax/dark.tmTheme"
+
+[static]
+include = ["assets/**"]
+exclude = ["**/.DS_Store"]
+
+# Components and scripts are not pages.
+[pages]
+exclude = ["_lib/**", "_site/**", "README.md"]
+
+[toc]
+enabled = true
+depth = 3
+floating = true
+
+[[menus.main]]
+target = "overview/installation.typ"
+label = "Get started"
+weight = 10
+
+[[menus.main]]
+target = "usage/index.typ"
+label = "Usage"
+weight = 20
+
+[[menus.main]]
+target = "datasets/index.typ"
+label = "Datasets"
+weight = 30
+
+[[menus.social]]
+target = "https://github.com/maucejo/UFFFiles.jl"
+label = "{icon:github}"
+aria-label = "GitHub"
+
+[footer]
+
+[[footer.item]]
+label = "Released under the MIT License · © 2026 Mathieu Aucejo"
+
+[[footer.item]]
+label = "Made with Calepin"
+target = "https://vincentarelbundock.github.io/calepin"
+
+[sidebar]
+fold = false
+
+[[sidebar.section]]
+title = "Get started"
+
+  [[sidebar.section.item]]
+  target = "overview/installation.typ"
+
+  [[sidebar.section.item]]
+  target = "overview/release_notes.typ"
+
+  [[sidebar.section.item]]
+  target = "overview/about.typ"
+
+[[sidebar.section]]
+title = "Usage"
+
+  [[sidebar.section.item]]
+  target = "usage/index.typ"
+
+  [[sidebar.section.item]]
+  target = "usage/helper.typ"
+
+[[sidebar.section]]
+title = "Datasets"
+
+  [[sidebar.section.item]]
+  target = "datasets/index.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset15.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset18.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset55.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset58.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset82.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset151.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset164.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset1858.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset2411.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset2412.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset2414.typ"

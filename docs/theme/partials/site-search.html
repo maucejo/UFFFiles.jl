@@ -1,0 +1,21 @@
+{#- Search dialog, with the behavior of VitePress. See js/search.js. -#}
+{% if site.pagefind %}
+    <dialog class="uf-search" aria-label="Search" data-uf-search data-bundle="{{ site.pagefind.bundle }}">
+        <div class="uf-search-box">
+            <form class="uf-search-bar" role="search" data-uf-search-form>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                <input class="uf-search-input" type="text" inputmode="search" enterkeyhint="go" placeholder="Search" aria-label="Search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="uf-search-results" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="64">
+                <button type="button" class="uf-search-action" data-uf-search-details aria-pressed="false" title="Display detailed list" aria-label="Display detailed list"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h7v6H3zM3 15h7v4H3zM14 5h7M14 9h7M14 15h7M14 19h7"></path></svg></button>
+                <button type="button" class="uf-search-action" data-uf-search-clear title="Reset search" aria-label="Reset search" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"></path></svg></button>
+                <button type="button" class="uf-search-action uf-search-close" data-uf-search-close>Cancel</button>
+            </form>
+            <ul id="uf-search-results" class="uf-search-results" role="listbox" aria-label="Results"></ul>
+            <p class="uf-search-status" role="status"></p>
+            <div class="uf-search-hints" aria-hidden="true">
+                <span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span>
+                <span><kbd>↵</kbd> to select</span>
+                <span><kbd>esc</kbd> to close</span>
+            </div>
+        </div>
+    </dialog>
+{% endif %}

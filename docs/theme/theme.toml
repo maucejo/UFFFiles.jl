@@ -1,0 +1,2 @@
+# The "calepin" documentation theme, with the colors of UFFFiles.jl (css/ufffiles.css).
+extends = "calepin"

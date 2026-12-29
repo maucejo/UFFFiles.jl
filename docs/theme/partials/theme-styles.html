@@ -1,0 +1,12 @@
+{#- Same as the calepin partial, after the fonts. Their URL depends on the depth of the page. -#}
+{% set uf_root = (site.home_url | default("index.html")) | replace("index.html", "") %}
+    <link rel="preload" href="{{ uf_root }}assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+    <style>
+      @font-face { font-family: "Inter"; src: url("{{ uf_root }}assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+      @font-face { font-family: "JetBrains Mono"; src: url("{{ uf_root }}assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+    </style>
+{% for file in css %}
+    <style>
+{{ file.content }}
+    </style>
+{% endfor %}
