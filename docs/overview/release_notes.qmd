@@ -6,7 +6,7 @@ format:
     number-sections: false
 ---
 
-## Unreleased
+## v1.2.2
 
 - Fix installation on Julia 1.10 by relaxing the compatibility bounds of the standard libraries `Dates`, `Printf` and `Test`.
 

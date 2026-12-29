@@ -168,7 +168,7 @@ version = "1.10.0"
 deps = ["Dates", "FileIO", "Glob", "Printf", "Scanf"]
 path = "/Users/maucejo/Documents/01_Recherche/04_Projets/Codes/Julia/UFFFiles"
 uuid = "20c5726e-8372-4c34-be2c-190a5a70d483"
-version = "1.2.0"
+version = "1.2.2"
 
 [[deps.UUIDs]]
 deps = ["Random", "SHA"]
