@@ -808,25 +808,29 @@ function parse_dataset2414(io)
             else
                 total_vals = nval_per_nodes
             end
+
+            # Complex values are stored as pairs of real numbers
+            if dtype >= 5
+                total_vals *= 2
+            end
         end
 
         # Record 15
-        np = 0
-        while np < total_vals
+        r15_data = data_type[]
+        while length(r15_data) < total_vals
             r15 = readline(io)
-            r15_data = parse.(data_type, split(strip(r15)))
-            np += length(r15_data)
+            append!(r15_data, parse_value2414.(data_type, split(strip(r15))))
+        end
 
-            # Repeat values if necessary
-            if data_exp == 2
-                r15_data = repeat(r15_data, nnodes)
-            end
+        if dtype < 5
+            append!(_values, r15_data)
+        else
+            append!(_values, complex.(r15_data[1:2:end], r15_data[2:2:end]))
+        end
 
-            if dtype < 5
-                append!(_values, r15_data)
-            else
-                append!(_values, complex.(r15_data[1:2:end], r15_data[2:2:end]))
-            end
+        # Repeat values if necessary
+        if data_exp == 2
+            _values = repeat(_values, nnodes)
         end
 
         push!(data_value_raw, copy(_values))
@@ -843,7 +847,7 @@ function parse_dataset2414(io)
             number_retained = int_analysis_type_raw[10]
         )
 
-        real_analysis_type = ()
+        real_analysis_type = NamedTuple()
 
     elseif analysis_type == 1 # Static
         int_analysis_type = (
@@ -856,7 +860,7 @@ function parse_dataset2414(io)
             number_retained = int_analysis_type_raw[10]
         )
 
-        real_analysis_type = ()
+        real_analysis_type = NamedTuple()
 
     elseif analysis_type == 2 # Normal Mode
         int_analysis_type = (
@@ -908,7 +912,7 @@ function parse_dataset2414(io)
         )
 
         real_analysis_type = (
-            time = real_analysis_type_raw[1]
+            time = real_analysis_type_raw[1],
         )
 
     elseif analysis_type == 5 # Frequency Response
@@ -923,7 +927,7 @@ function parse_dataset2414(io)
         )
 
         real_analysis_type = (
-            frequency = real_analysis_type_raw[2]
+            frequency = real_analysis_type_raw[2],
         )
 
     elseif analysis_type == 6 # Buckling
@@ -938,7 +942,7 @@ function parse_dataset2414(io)
         )
 
         real_analysis_type = (
-            eigenvalue = real_analysis_type_raw[3]
+            eigenvalue = real_analysis_type_raw[3],
         )
 
     elseif analysis_type == 7 # Complex Eigenvalue second order
@@ -972,7 +976,7 @@ function parse_dataset2414(io)
         )
 
          real_analysis_type = (
-            time = real_analysis_type_raw[1]
+            time = real_analysis_type_raw[1],
         )
     end
 
@@ -1022,7 +1026,7 @@ function parse_dataset2414(io)
         for (i, dv) in enumerate(data_value_raw)
             npts = data_info.npts_per_elt[i]
             ndv = data_info.ndv_per_point[i]
-            push!(data_value, copy(reshape(dv, ndv, npts)))
+            push!(data_value, copy(transpose(reshape(dv, ndv, npts))))
         end
     end
 
@@ -1041,11 +1045,19 @@ function parse_dataset2414(io)
         result_type,
         dtype,
         num_data_values,
-        int_analysis_type_raw,
-        real_analysis_type_raw,
-        data_info_raw,
-        data_value_raw
+        int_analysis_type,
+        real_analysis_type,
+        data_info,
+        data_value
     )
+end
+
+# Record 15 is written in FORMAT (6E13.5), even for integer data
+parse_value2414(T::Type, str) = parse(T, str)
+
+function parse_value2414(::Type{Int}, str)
+    value = tryparse(Int, str)
+    return isnothing(value) ? round(Int, parse(Float64, str)) : value
 end
 
 """

@@ -6,6 +6,18 @@ format:
     number-sections: false
 ---
 
+## Unreleased
+
+- Fix installation on Julia 1.10 by relaxing the compatibility bounds of the standard libraries `Dates`, `Printf` and `Test`.
+
+- Fix `collect_to_mat` for `Dataset58`: the abscissa is now correct when it does not start at 0, and the stored abscissa is returned for unevenly spaced data.
+
+- Fix `connectivity_matrix`, which always threw an error.
+
+- Fix the reading of `Dataset2414`, which always threw an error: `int_analysis_type`, `real_analysis_type`, `data_info` and `data_value` are now correctly returned.
+
+- Fix the reading of `Dataset2414` data values: integer data written by `writeuff` can be read back, complex data at nodes on elements or at points can span several lines, and expanded data (expansion code 2) are correctly ordered. For data at points, `data_value` now contains one row per point and one column per value, as expected by `writeuff`.
+
 ## v1.2.1
 
 - Fix a minor issue in `fileio_save`.

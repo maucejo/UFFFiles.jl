@@ -261,6 +261,41 @@ end
 end
 
 
+# Helpers
+@testset "connectivity_matrix" begin
+        ds = readuff(joinpath(readpath, "dataset2412.unv"))[1]
+        mat = connectivity_matrix(ds)
+        @test size(mat) == (length(ds.connectivity), maximum(length, ds.connectivity))
+        for (row, conn) in zip(eachrow(mat), ds.connectivity)
+            @test row[1:length(conn)] == conn
+            @test all(==(-1), row[length(conn)+1:end])
+        end
+end
+
+@testset "collect_to_mat dataset58 abscissa" begin
+        # Dataset58 is immutable: rebuild it from the default values and the given fields
+        function make58(; kwargs...)
+            default = Dataset58()
+            fields = (; ord_dtype = 4, num_pts = 5, data = collect(1.0:5.0), kwargs...)
+            # The first two fields (type and name) are set by the constructor
+            names = fieldnames(Dataset58)[3:end]
+            return Dataset58((get(fields, n, getfield(default, n)) for n in names)...)
+        end
+
+        # Even spacing, with zero, positive and negative starting points
+        for xmin in (0.0, 10.0, -4.0)
+            ds = make58(abs_spacing_type = 1, abs_min = xmin, abs_increment = 2.0)
+            mat, x = collect_to_mat([ds, ds])
+            @test size(mat) == (2, 5)
+            @test x == xmin .+ 2.0 .* (0:4)
+        end
+
+        # Uneven spacing: the stored abscissa is returned
+        absc = [10.0, 11.0, 15.0, 16.0, 20.0]
+        _, x = collect_to_mat([make58(abs_spacing_type = 0, abs_min = 10.0, abscissa = absc)])
+        @test x == absc
+end
+
 # Dataset2414
 @testset "dataset2414" begin
         ntd(t) = Dict(zip(keys(t), values(t)))
@@ -291,6 +326,106 @@ end
             @test ntd(ds[1].data_info) == ntd(ds1[1].data_info)
             @test ntd(ds[1].data_value) == ntd(ds1[1].data_value)
         end
+end
+
+# Dataset2414 - integer and real analysis type fields for each analysis type
+@testset "dataset2414 analysis types" begin
+        real_fields = Dict(
+            0 => NamedTuple(),
+            1 => NamedTuple(),
+            2 => (frequency = 2.0, modal_mass = 4.0, modal_visc_dr = 5.0, modal_hyst_dr = 6.0),
+            3 => (real_eigenvalue = 7.0, imag_eigenvalue = 8.0, real_modalA = 9.0, imag_modalA = 10.0, real_modalB = 11.0, imag_modalB = 12.0),
+            4 => (time = 1.0,),
+            5 => (frequency = 2.0,),
+            6 => (eigenvalue = 3.0,),
+            7 => (real_eigenvalue = 7.0, imag_eigenvalue = 8.0, real_modalA = 9.0, imag_modalA = 10.0, real_modalB = 11.0, imag_modalB = 12.0),
+            8 => (time = 1.0,)
+        )
+
+        lines = readlines(joinpath(readpath, "dataset2414_node.unv"))
+        # Records 10 to 13: each value is equal to its position
+        lines[12] = join(lpad.(1:8, 10))
+        lines[13] = join(lpad.(9:10, 10))
+        lines[14] = join(lpad.(Float64.(1:6), 13))
+        lines[15] = join(lpad.(Float64.(7:12), 13))
+
+        for analysis_type in 0:8
+            # Record 9 - field 2
+            lines[11] = lines[11][1:10] * lpad(analysis_type, 10) * lines[11][21:end]
+
+            mktempdir() do dir
+                file = joinpath(dir, "in.unv")
+                file1 = joinpath(dir, "out.unv")
+                write(file, join(lines, "\n") * "\n")
+                ds = readuff(file)[1]
+                writeuff(file1, [ds])
+                ds1 = readuff(file1)[1]
+
+                @test ds.analysis_type == analysis_type
+                @test ds.real_analysis_type === real_fields[analysis_type]
+                @test ds1.real_analysis_type === ds.real_analysis_type
+                @test ds.int_analysis_type.design_set_ID == 1
+                @test ds.int_analysis_type.number_retained == 10
+                @test ds1.int_analysis_type === ds.int_analysis_type
+            end
+        end
+end
+
+# Dataset2414 - data values for each data location and data type
+@testset "dataset2414 data values" begin
+        header = readlines(joinpath(readpath, "dataset2414_node.unv"))[1:15]
+
+        function roundtrip2414(location, dtype, nval, records)
+            lines = copy(header)
+            lines[5] = lpad(location, 10)
+            lines[11] = lines[11][1:40] * lpad(dtype, 10) * lpad(nval, 10)
+
+            mktempdir() do dir
+                file = joinpath(dir, "in.unv")
+                file1 = joinpath(dir, "out.unv")
+                write(file, join([lines; records; "    -1"], "\n") * "\n")
+                ds = readuff(file)[1]
+                writeuff(file1, [ds])
+                return ds, readuff(file1)[1]
+            end
+        end
+
+        nloc = 3
+        nval = 4
+        for dtype in (1, 2, 4, 5, 6)
+            iscplx = dtype >= 5
+            # One row per node or point, one column per value
+            expected = [iscplx ? complex(10.0i + j, -j) : 10.0i + j for i in 1:nloc, j in 1:nval]
+            to_records(v) = begin
+                vals = iscplx ? collect(Iterators.flatten((real(x), imag(x)) for x in v)) : v
+                vals = dtype == 1 ? Int.(vals) : vals
+                [join(lpad.(p, 13)) for p in Iterators.partition(vals, 6)]
+            end
+
+            # Data at nodes
+            ds, ds1 = roundtrip2414(1, dtype, nval, [lpad(7, 10); to_records(expected[1, :])])
+            @test ds.data_value == expected[1:1, :]
+            @test ds1.data_value == ds.data_value
+
+            # Data on elements
+            ds, ds1 = roundtrip2414(2, dtype, nval, [join(lpad.((7, nval), 10)); to_records(expected[1, :])])
+            @test ds.data_value == [expected[1, :]]
+            @test ds1.data_value == ds.data_value
+
+            # Data at nodes on elements (3) and data at points (5), two elements each
+            for location in (3, 5), exp_code in (1, 2)
+                r14(id) = join(lpad.(location == 3 ? (id, exp_code, nloc, nval) : (id, exp_code, nloc, nval, 1), 10))
+                values = exp_code == 1 ? vec(permutedims(expected)) : expected[1, :]
+                mat = exp_code == 1 ? expected : repeat(expected[1:1, :], nloc)
+
+                records = [r14(7); to_records(values); r14(8); to_records(values)]
+                ds, ds1 = roundtrip2414(location, dtype, nval, records)
+                @test ds.data_value == [mat, mat]
+                @test ds1.data_value == ds.data_value
+                @test ds1.data_info == ds.data_info
+            end
+        end
+end
 
 @testset "convert_to_si" begin
         # the dataset 55 is displacement
@@ -306,7 +441,3 @@ end
         ds58data = 0.0254/4.4482216152605 .* ds[3].data
         @test ds58data ≈ dss[3].data
 end
-
-end
-
-

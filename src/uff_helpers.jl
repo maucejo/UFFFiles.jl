@@ -46,11 +46,6 @@ Returns the connectivity matrix for a Dataset2412 object, where each row corresp
 - `Matrix{Int}`: A matrix representing the connectivity of elements to nodes.
 """
 function connectivity_matrix(dataset::Dataset2412)
-    # Create a mapping from element ID to its index in the dataset
-    if dataset != Dataset2412
-        throw(ArgumentError("connectivity_matrix function only supports Dataset2412 type."))
-    end
-
     connectivity = dataset.connectivity
     max_nodes = maximum(length.(connectivity))
 
@@ -164,14 +159,13 @@ function dataset58_to_mat(dataset)
             Float64, ComplexF64
     end
 
-    xmin = xtype(dataset[1].abs_min)
-    dx = xtype(dataset[1].abs_increment)
-    if xmin == xtype(0.)
-        xmax = (nx - 1)*dx
+    x = if dataset[1].abs_spacing_type == 0 && !isempty(dataset[1].abscissa)
+        # Uneven spacing: the abscissa is stored in the dataset
+        xtype.(dataset[1].abscissa)
     else
-        xmax = nx*dx
+        # Even spacing: nx points starting from abs_min
+        range(xtype(dataset[1].abs_min), step = xtype(dataset[1].abs_increment), length = nx)
     end
-    x = xmin:dx:xmax
 
     mat = Matrix{dtype}(undef, ndatasets, nx)
     for (i, ds) in enumerate(dataset)
