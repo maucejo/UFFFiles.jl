@@ -15,43 +15,88 @@
 ```julia
 data = readuff("path/to/your/file.uff")
 
-# With the factors of the Dataset164 of the file, or SI factors if there is none
-convert_to_si!(data)
+# With the factors of the Dataset164 of the file
+report = convert_to_si!(data)
+```
+
+The function converts what it can and leaves the other datasets unchanged, with a warning. The report tells what happened to each dataset:
+
+```julia
+report.converted     # datasets converted to SI units
+report.already_si    # nothing to convert: no unit, or factors equal to 1
+report.skipped       # datasets that cannot be converted, still in their original units
+report.warnings      # everything that must be checked
+
+for entry in report.skipped
+    println(entry.index, " ", entry.type, ": ", entry.reason)
+end
+```
+
+If all the data must be in SI units, ask for an error instead. The verification comes first: when the error is thrown, no dataset has been modified.
+
+```julia
+convert_to_si!(data; strict = true)
 ```
 
 If the file has no dataset 164, give the conversion factors yourself:
 
 ```julia
-ds164 = Dataset164(9, "User Defined", 2, 0.3048, 4.44822, 1., 273.15)
+ds164 = Dataset164(9, "User Defined", 2, 3.28084, 0.224809, 1., 273.15) # foot, pound-force
 convert_to_si!(data, ds164)
 
 # Convert only some of the datasets
-convert_to_si!.(data[1:2], Ref(ds164))
+convert_to_si!(data[1:2], ds164)
 ```
 
-// api:begin docs convert_to_si!
+The factors are those of the dataset 164: the values of the file are _divided_ by them. Here, 1 m = 3.28084 ft and 1 N = 0.224809 lbf.
+
+// api:begin docs convert_to_si! ConversionReport
 #api("Function", tone: "purple", [== `convert_to_si!` <convert_to_si>])[
 ```julia
-convert_to_si!(ds)
-convert_to_si!(ds, ds164)
+convert_to_si!(data; strict = false)
+convert_to_si!(data, ds164; strict = false)
 ```
 
-Converts the units of the given UFF dataset `ds` to SI units in place. Note that the mass is defined as F/a and its units will be determined by F & a
+Converts to SI units, in place, all the datasets of `data` that can be converted, and returns a report. The datasets that cannot be converted are left unchanged and signaled by a warning: _check the report_ before considering that all the data are in SI units.
+
+Note that the mass is defined as F/a and its units will be determined by F & a
 
 *Input*
 
-- `ds`: A vector of UFF datasets that contains dimensional data to be converted.
-- `ds164`: A Dataset164 object that provides conversion factors (default: Dataset164() with SI units).
-
-*Notes*
-
-`convert_to_si!(ds)` reads the last encountered 164 dataset and uses its conversion factors for converting subsequent datasets.
-
-`convert_to_si!(ds, ds164)` provides the conversion factors directly. Worth to use when `ds` does not contain a `Dataset164` or when using broadcasting.
+- `data`: A vector of UFF datasets, or a single dataset (then `ds164` is required).
+- `ds164`: A `Dataset164` that provides the conversion factors. It is not modified, unless it belongs to `data`.
+- `strict`: If `true`, throws an `ArgumentError` if a dataset cannot be converted entirely. The verification is done before the conversion: when the error is thrown, no dataset has been modified.
 
 *Output*
 
-- `ds`: Dataset with its data converted to SI units.
+- `report`: A `ConversionReport`, with the fields `converted`, `already_si`, `skipped` and `warnings`.
+
+*Notes*
+
+The factors are those of the last `Dataset164` that precedes the dataset in `data`. Before the first one, they are those of `ds164` or, if it is not given, those of the first `Dataset164` of `data`. If there is no factor at all, the data are supposed to be in SI units, with a warning.
+
+After the conversion, the length and force factors of each `Dataset164` of `data` are equal to 1. Converting twice, or converting a file written after a conversion, therefore does not change the data. _This does not hold for the factors given by_ `ds164`: they are applied at each call. The original factors of the skipped datasets are kept in the report only.
+
+The temperatures, the abscissas and z-axis values with a unit of length or force, the modal masses and the `Dataset2414` are not converted.
+
+`convert_to_si!.(data, Ref(ds164))` converts each dataset separately, but a `Dataset164` of `data` is then not modified and its factors overwrite those of `ds164`.
+
+]
+#api("Type", tone: "blue", [== `ConversionReport` <ConversionReport>])[
+The result of `convert_to_si!`: what was converted, what was not, and why.
+
+*Fields*
+
+#fields(
+  ([`converted`], [`Vector{<:NamedTuple}`], [Datasets converted to SI units, whole or in part (see `warnings`)]),
+  ([`already_si`], [`Vector{<:NamedTuple}`], [Datasets left unchanged because there is nothing to convert: no data with a unit of length or force, or conversion factors equal to 1]),
+  ([`skipped`], [`Vector{<:NamedTuple}`], [Datasets that cannot be converted, left unchanged in their original units]),
+  ([`warnings`], [`Vector{<:NamedTuple}`], [What must be checked: skipped datasets, quantities not converted in a converted dataset, missing conversion factors]),
+)
+
+*Note*
+
+The named tuples are `(index, type, reason, conversion_length, conversion_force)`: position and type of the dataset, explanation, and factors that apply to its original units (to be divided by).
 
 ]
 // api:end

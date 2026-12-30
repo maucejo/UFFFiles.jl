@@ -25,6 +25,12 @@
   - stresses, heat fluxes and masses of a `Dataset58`, which were not converted;
   - data of unknown unit: they are left unchanged, whereas the denominator alone could be converted.
 
+- `convert_to_si!` returns a `ConversionReport`: datasets converted, already in SI units, or skipped, with the reasons. The datasets that cannot be converted are left unchanged, with a warning. With `strict = true`, an error is thrown instead, before any modification.
+
+- Fix the double conversion of `convert_to_si!`: the length and force factors of the `Dataset164` of the file are equal to 1 after the conversion. Converting again, or converting the written file, no longer changes the data.
+
+- In `convert_to_si!`, the first `Dataset164` of a file now also applies to the datasets that precede it, the `Dataset164` given by the user is no longer modified, and any vector of datasets is accepted, for example a `Vector{Dataset58}`.
+
 - Correct the fields listed in the docstrings of `Dataset15`, `Dataset18`, `Dataset58`, `Dataset151` and `Dataset2414`.
 
 - New documentation website, built with Calepin, and new logo.

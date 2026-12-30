@@ -638,3 +638,132 @@ end
             @test factor(with(ds55; spec_dtype, data_charac = 4)) ≈ L^2/F
         end
 end
+
+@testset "convert_to_si report and factors" begin
+        L, F = 39.37, 0.2248
+        units(; L = L, F = F) = Dataset164(9, "Test", 2, L, F, 1.8, 459.67)
+        values_of(data) = [getfield(ds, n) for ds in data for n in fieldnames(typeof(ds))]
+        nodes() = Dataset2411([1], [1], [1], [1], [1. 2. 3.])
+        frf(; fields...) = with(Dataset58(); func_type = 4, resp_dir = 1, ref_dir = 1, ord_dtype = 4, num_pts = 3,
+                                abs_spacing_type = 1, abs_increment = 1., data = ones(3), ord_spec_dtype = 12,
+                                ord_denom_spec_dtype = 13, fields...)
+        elements = readuff(joinpath(readpath, "dataset2414_node.unv"))[1]
+        indices(entries) = getfield.(entries, :index)
+        quietly(f) = Base.CoreLogging.with_logger(f, Base.CoreLogging.NullLogger())
+
+        # Two successive calls give the same result as one, also after writing and reading
+        data = UFFFiles.UFFDataset[units(), nodes(), frf()]
+        report = convert_to_si!(data)
+        @test indices(report.converted) == [1, 2, 3]
+        @test isempty(report.skipped) && isempty(report.warnings) && isempty(report.already_si)
+        @test data[2].node_coords ≈ [1. 2. 3.]/L
+        @test data[3].data ≈ fill(F/L, 3)
+        @test (data[1].conversion_length, data[1].conversion_force) == (1, 1)
+        # The temperatures are not converted
+        @test (data[1].units, data[1].temperature_mode, data[1].conversion_temperature, data[1].conversion_temperature_offset) == (9, 2, 1.8, 459.67)
+        once = deepcopy(data)
+        report = convert_to_si!(data)
+        @test isequal(values_of(data), values_of(once))
+        @test isempty(report.converted) && indices(report.already_si) == [1, 2, 3]
+        mktempdir() do dir
+            file = joinpath(dir, "si.unv")
+            writeuff(file, once)
+            data = readuff(file)
+            read_once = deepcopy(data)
+            convert_to_si!(data)
+            @test isequal(values_of(data), values_of(read_once))
+            @test data[2].node_coords ≈ [1. 2. 3.]/L
+        end
+        # Standard temperatures: the units are those of the code 1 of the specification
+        ds164 = Dataset164(7, "Inch (pound f)", 2, L, F, 1., 273.15)
+        convert_to_si!([ds164])
+        @test (ds164.units, ds164.description) == (1, "Meter (newton)")
+
+        # The factors given by the user are not modified, those of the file take over
+        given = units(L = 10., F = 5.)
+        data = UFFFiles.UFFDataset[nodes(), units(), nodes()]
+        @test_logs (:warn, r"Dataset164") convert_to_si!(data, given)
+        @test isequal(values_of([given]), values_of([units(L = 10., F = 5.)]))
+        @test data[1].node_coords ≈ [1. 2. 3.]/10
+        @test data[3].node_coords ≈ [1. 2. 3.]/L
+        # The dataset 164 of the vector can be given by the user
+        data = UFFFiles.UFFDataset[units(), nodes()]
+        convert_to_si!(data, data[1])
+        @test data[2].node_coords ≈ [1. 2. 3.]/L
+
+        # Without given factors, the first dataset 164 also applies to the previous datasets
+        data = UFFFiles.UFFDataset[nodes(), units(), nodes(), units(L = 100.), nodes()]
+        convert_to_si!(data)
+        @test [data[i].node_coords[1] for i in (1, 3, 5)] ≈ [1/L, 1/L, 1/100]
+
+        # Any vector of datasets
+        data = [frf(), frf(resp_dir = 4)]
+        @test data isa Vector{Dataset58}
+        convert_to_si!(data, given)
+        @test data[1].data ≈ fill(5/10, 3)
+        @test data[2].data ≈ fill(5, 3)
+        data = [frf(), frf()]
+        convert_to_si!(view(data, 1:1), given)
+        @test data[1].data ≈ fill(5/10, 3) && data[2].data == ones(3)
+        data = [frf(), frf()]
+        reports = convert_to_si!.(data, Ref(given))
+        @test all(d -> d.data ≈ fill(5/10, 3), data)
+        @test all(r -> length(r.converted) == 1, reports)
+
+        # Datasets that cannot be converted: warning and unchanged data
+        mixed() = UFFFiles.UFFDataset[units(), nodes(), deepcopy(elements), frf(ord_spec_dtype = 0), frf(ord_spec_dtype = 21),
+                                      frf(ord_spec_dtype = 5), frf(data = [1, 1, 1]), Dataset82(1, 1, 1, "", [1]),
+                                      frf(ord_denom_spec_dtype = 8), frf()]
+        data, before = mixed(), mixed()
+        report = quietly(() -> convert_to_si!(data))
+        @test indices(report.converted) == [1, 2, 10]
+        @test indices(report.already_si) == [8, 9]
+        @test indices(report.skipped) == 3:7
+        @test isequal(values_of(data[3:9]), values_of(before[3:9]))
+        @test getfield.(report.skipped, :type) == [:Dataset2414; fill(:Dataset58, 4)]
+        @test all(e -> !isempty(e.reason), [report.skipped; report.already_si])
+        # The factors of the skipped datasets are not lost
+        @test all(e -> (e.conversion_length, e.conversion_force) == (L, F), report.skipped)
+        @test issubset(report.skipped, report.warnings)
+        @test_logs (:warn, r"2414") match_mode=:any convert_to_si!(mixed())
+        @test occursin("2414", sprint(show, MIME("text/plain"), report))
+        # They are still not converted, even though the factors are now equal to 1
+        @test indices(quietly(() -> convert_to_si!(data)).skipped) == 3:7
+
+        # Strict: an error and nothing is modified
+        data = mixed()
+        @test_throws ArgumentError convert_to_si!(data; strict = true)
+        @test isequal(values_of(data), values_of(before))
+        data = UFFFiles.UFFDataset[units(), nodes(), frf()]
+        @test indices(convert_to_si!(data; strict = true).converted) == [1, 2, 3]
+
+        # Partial conversion: abscissa, modal mass
+        partial = (frf(abs_spec_dtype = 8),
+                   with(readuff(joinpath(readpath, "dataset55.unv"))[1]; analysis_type = 2,
+                        r8 = (freq = 1., modal_mass = 2., modal_visc_dr = 0., modal_hyst_dr = 0.)))
+        for ds in partial
+            data = UFFFiles.UFFDataset[units(), deepcopy(ds)]
+            report = quietly(() -> convert_to_si!(data))
+            @test indices(report.converted) == [1, 2]
+            @test indices(report.warnings) == [2]
+            @test isempty(report.skipped)
+            data = UFFFiles.UFFDataset[units(), deepcopy(ds)]
+            @test_throws ArgumentError convert_to_si!(data; strict = true)
+            @test data[2].data == ds.data
+        end
+
+        # Without any factor, the data are supposed to be in SI units: it must be said
+        data = [nodes()]
+        report = @test_logs (:warn, r"factors") convert_to_si!(data)
+        @test data[1].node_coords == [1. 2. 3.]
+        @test length(report.already_si) == 1 && length(report.warnings) == 1
+
+        # Meaningless factors
+        for bad in (0., -1., NaN, Inf)
+            data = UFFFiles.UFFDataset[units(L = bad), nodes()]
+            report = quietly(() -> convert_to_si!(data))
+            @test indices(report.skipped) == [1, 2]
+            @test data[2].node_coords == [1. 2. 3.]
+            @test data[1].conversion_length === bad
+        end
+end

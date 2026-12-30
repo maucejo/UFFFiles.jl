@@ -9,6 +9,9 @@ module UFFFiles
     export Dataset15, Dataset18, Dataset55, Dataset58, Dataset82,
            Dataset151, Dataset164, Dataset1858, Dataset2411, Dataset2412, Dataset2414
 
+    # Report of the conversion to SI units
+    export ConversionReport
+
     # Exported functions - Main functions
     export readuff, writeuff
 
