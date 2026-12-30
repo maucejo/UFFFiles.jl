@@ -22,7 +22,7 @@ end
 # The default header depends on the number
 RawDataset(; number = "", fields...) = with_fields(RawDataset(number), values(fields))
 
-# Copy of a dataset with other values in some fields
+# Copy of a dataset with other values in some fields. The parameters of its type can change, hence the use of `wrapper`.
 function with_fields(default::T, fields::NamedTuple) where {T <: UFFDataset}
     names = fieldnames(T)[3:end] # Without `type` and `name`, that are always the same
     unknown = setdiff(keys(fields), names)
@@ -31,5 +31,5 @@ function with_fields(default::T, fields::NamedTuple) where {T <: UFFDataset}
     end
 
     isempty(fields) && return default
-    return T((get(fields, name, getfield(default, name)) for name in names)...)
+    return Base.typename(T).wrapper((get(fields, name, getfield(default, name)) for name in names)...)
 end

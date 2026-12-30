@@ -58,13 +58,13 @@ function connectivity_matrix(dataset::Dataset2412)
 end
 
 """
-    collect_to_mat(dataset::Vector{Dataset55})
-    collect_to_mat(dataset::Vector{Dataset58})
+    collect_to_mat(dataset::Vector{<:Dataset55})
+    collect_to_mat(dataset::Vector{<:Dataset58})
 
 Converts a vector of Dataset55 objects into a matrix of data values and a vector of corresponding x-values based on the analysis type.
 
 **Input**
-- `dataset::Vector{Dataset55}` or `dataset::Vector{Dataset58}`: A vector of Dataset55 or Dataset58 objects to be converted
+- `dataset::Vector{<:Dataset55}` or `dataset::Vector{<:Dataset58}`: A vector of Dataset55 or Dataset58 objects to be converted
 
 **Outputs**
 - `mat::VecOrMat{dtype}`: A matrix where each column corresponds to a dataset's data values.
@@ -135,12 +135,12 @@ function dataset55_to_mat(dataset)
 end
 
 """
-    dataset58_to_mat(dataset::Vector{Dataset58})
+    dataset58_to_mat(dataset::Vector{<:Dataset58})
 
 Converts a vector of Dataset58 objects into a matrix of data values and a vector of corresponding x-values based on the dataset parameters.
 
 **Input**
-- `dataset::Vector{Dataset58}`: A vector of Dataset58 objects to be converted
+- `dataset::Vector{<:Dataset58}`: A vector of Dataset58 objects to be converted
 
 **Outputs**
 - `mat::VecOrMat{dtype}`: A matrix where each row corresponds to a dataset's data values.

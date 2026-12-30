@@ -119,6 +119,11 @@ function convert_datasets!(data, ds164, strict, replaceable)
                 push!(issues, "the abscissa or the z-axis value is not converted, only the datasets of a vector can be converted entirely")
                 convert_axes = false
             end
+            copy_si = convert_axes ? converted_copy(ds, factors, axes_factors) : nothing
+            if convert_axes && !(copy_si isa eltype(data))
+                push!(issues, "the abscissa or the z-axis value is not converted, since the vector cannot contain a dataset of type $(typeof(copy_si)): use a Vector{UFFDataset}")
+                convert_axes = false
+            end
             append!(issues, unconverted_quantities(ds))
 
             if unknown_factors
@@ -128,7 +133,7 @@ function convert_datasets!(data, ds164, strict, replaceable)
                 push!(report.already_si, entry("the conversion factors are equal to 1"))
             elseif ds isa Dataset164 || convert_axes || any(!isone, factors)
                 push!(report.converted, entry(""))
-                push!(conversions, (index, ds, factors, convert_axes ? axes_factors : nothing))
+                push!(conversions, (index, ds, factors, convert_axes ? copy_si : nothing))
                 append!(incomplete, entry.(issues))
             elseif isempty(issues)
                 push!(report.already_si, entry("the conversion factors are equal to 1"))
@@ -147,11 +152,11 @@ function convert_datasets!(data, ds164, strict, replaceable)
     end
 
     # Step 2: conversion
-    for (index, ds, factors, axes_factors) in conversions
-        if isnothing(axes_factors)
+    for (index, ds, factors, copy_si) in conversions
+        if isnothing(copy_si)
             apply_factors!(ds, factors)
         else
-            data[index] = converted_copy(ds, factors, axes_factors)
+            data[index] = copy_si
         end
     end
 

@@ -55,7 +55,7 @@ if `analysis_type == 6` (Buckling):
 - `r7`: (field1::Int, field2::Int, load_case_num::Int)
 - `r8`: (eigval::Float64,)
 """
-@show_data struct Dataset55 <: UFFDataset
+@show_data struct Dataset55{D <: AbstractMatrix} <: UFFDataset
     # Fields specific to Dataset55
     type::Symbol       # Data set type
     name::String       # Data set name
@@ -85,7 +85,7 @@ if `analysis_type == 6` (Buckling):
     node_number::Vector{Int}      # Record 9 - field 1
 
     # Record 10 fields
-    data::AbstractMatrix  # Record 10 - fields 1 to ndv_per_node
+    data::D               # Record 10 - fields 1 to ndv_per_node
 
     function Dataset55(
         id1,
@@ -102,10 +102,10 @@ if `analysis_type == 6` (Buckling):
         r7 = NamedTuple(),
         r8 = NamedTuple(),
         node_number = Int[],
-        data = Array{Union{Float64, ComplexF64}}(undef, 0, 0)
+        data = Matrix{Float64}(undef, 0, 0)
     )
 
-          return new(:Dataset55, "Data at nodes", id1, id2, id3, id4, id5, model_type, analysis_type, data_charac, spec_dtype, dtype, ndv_per_node, r7, r8, node_number, data)
+          return new{typeof(data)}(:Dataset55, "Data at nodes", id1, id2, id3, id4, id5, model_type, analysis_type, data_charac, spec_dtype, dtype, ndv_per_node, r7, r8, node_number, data)
     end
 end
 

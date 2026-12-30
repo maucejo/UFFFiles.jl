@@ -171,7 +171,7 @@ For `data_info`, the structure depends on `dataset_location`:
         - `ndv_per_point::Int`
         - `elt_order::Int`
 """
-@show_data struct Dataset2414 <: UFFDataset
+@show_data struct Dataset2414{V <: AbstractArray} <: UFFDataset
     # Fields specific to Dataset2414
     type::Symbol          # Data set type
     name::String          # Data set name
@@ -197,7 +197,7 @@ For `data_info`, the structure depends on `dataset_location`:
     real_analysis_type::NamedTuple  # Record 12-13 - field 1
 
     data_info::NamedTuple      # Record 14 - fields depend on analysis type
-    data_value::AbstractArray  # Record 15 - fields depend on analysis type
+    data_value::V              # Record 15 - fields depend on analysis type
 
     function Dataset2414(
         analysis_dlabel,
@@ -217,10 +217,10 @@ For `data_info`, the structure depends on `dataset_location`:
         int_analysis_type = NamedTuple(),
         real_analysis_type = NamedTuple(),
         data_info = NamedTuple(),
-        data_value = AbstractArray[]
+        data_value = Matrix{Float64}(undef, 0, 0)
     )
 
-        return new(:Dataset2414, "Analysis data", analysis_dlabel, analysis_dname, dataset_location, id_line1, id_line2, id_line3, id_line4, id_line5, model_type, analysis_type, data_characteristic, result_type, dtype, num_data_values, int_analysis_type, real_analysis_type, data_info, data_value)
+        return new{typeof(data_value)}(:Dataset2414, "Analysis data", analysis_dlabel, analysis_dname, dataset_location, id_line1, id_line2, id_line3, id_line4, id_line5, model_type, analysis_type, data_characteristic, result_type, dtype, num_data_values, int_analysis_type, real_analysis_type, data_info, data_value)
     end
 end
 

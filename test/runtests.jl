@@ -569,7 +569,7 @@ end
 
 # Copy of a dataset with other values in some fields
 function with(ds::T; fields...) where {T <: UFFFiles.UFFDataset}
-        return T((get(fields, n, deepcopy(getfield(ds, n))) for n in fieldnames(T)[3:end])...)
+        return Base.typename(T).wrapper((get(fields, n, deepcopy(getfield(ds, n))) for n in fieldnames(T)[3:end])...)
 end
 
 # Expected values computed from the Unit Exponents table of the specification (dataset 58, Addendum A)
@@ -699,7 +699,7 @@ end
 
         # Any vector of datasets
         data = [frf(), frf(resp_dir = 4)]
-        @test data isa Vector{Dataset58}
+        @test data isa Vector{<:Dataset58}
         convert_to_si!(data, given)
         @test data[1].data ≈ fill(5/10, 3)
         @test data[2].data ≈ fill(5, 3)
@@ -1586,4 +1586,39 @@ end
         ds = Dataset55(spec_dtype = 7, dtype = 2, data = ones(1, 2))
         convert_one(ds)
         @test ds.data ≈ fill(1/(L*F), 1, 2)
+end
+
+@testset "parametric types" begin
+        # The type of the data is known by the compiler
+        energy(ds) = (s = 0.; for x in ds.data; s += abs2(x); end; s)
+        for (file, T) in ("dataset58_case1_ascii.unv" => Dataset58, "dataset58_case8_binary.unv" => Dataset58, "dataset55.unv" => Dataset55)
+            ds = readuff(joinpath(readpath, file))[1]
+            @test ds isa T && isconcretetype(typeof(ds))
+            @test isconcretetype(fieldtype(typeof(ds), :data)) && ds.data isa DenseArray
+            @test (@inferred energy(ds)) > 0
+            @test (@allocated energy(ds)) <= 16 # The result, whatever the number of data
+        end
+        ds = readuff(joinpath(readpath, "dataset2414_node.unv"))[1]
+        @test isconcretetype(fieldtype(typeof(ds), :data_value))
+        @test isconcretetype(typeof(Dataset58()))
+
+        # Vectors of datasets with different types of data
+        single, double = Dataset58(data = Float32[1, 2]), Dataset58(data = [1., 2.])
+        @test [single, double] isa Vector{<:Dataset58}
+        @test dataset_type.([single, double]) == [:Dataset58, :Dataset58]
+
+        # A converted copy must be allowed in the vector, otherwise nothing is modified
+        curve(abscissa) = Dataset58(func_type = 1, ord_spec_dtype = 13, abs_spec_dtype = 8, num_pts = 2, abscissa = abscissa, data = [1., 2.])
+        ds164 = Dataset164(conversion_length = 10., conversion_force = 5.)
+        data = [curve([1., 2.])]
+        convert_to_si!(data, ds164)
+        @test data[1].abscissa ≈ [0.1, 0.2] && data[1].data ≈ [0.2, 0.4]
+        data = [curve([1, 2])]
+        @test_throws ArgumentError convert_to_si!(data, ds164; strict = true)
+        @test data[1].abscissa == [1, 2] && data[1].data == [1., 2.]
+        report = Base.CoreLogging.with_logger(() -> convert_to_si!(data, ds164), Base.CoreLogging.NullLogger())
+        @test occursin("abscissa", only(report.warnings).reason)
+        data = UFFFiles.UFFDataset[curve([1, 2])]
+        convert_to_si!(data, ds164; strict = true)
+        @test data[1].abscissa ≈ [0.1, 0.2]
 end
