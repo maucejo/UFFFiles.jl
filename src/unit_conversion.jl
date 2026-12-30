@@ -70,14 +70,21 @@ The factors are those of the last `Dataset164` that precedes the dataset in `dat
 
 After the conversion, the length and force factors of each `Dataset164` of `data` are equal to 1. Converting twice, or converting a file written after a conversion, therefore does not change the data. *This does not hold for the factors given by* `ds164`: they are applied at each call. The original factors of the skipped datasets are kept in the report only.
 
-The temperatures, the abscissas and z-axis values with a unit of length or force, the modal masses and the `Dataset2414` are not converted.
+A `Dataset58` whose abscissa or z-axis value has a unit of length or force is *replaced* in `data` by a converted copy, since these numbers cannot be modified in place. The original dataset is not modified: use `data[i]` after the conversion, not a variable defined before. For the same reason, convert a part of a vector with `view(data, 1:2)`, not with the copy `data[1:2]`.
 
-`convert_to_si!.(data, Ref(ds164))` converts each dataset separately, but a `Dataset164` of `data` is then not modified and its factors overwrite those of `ds164`.
+The temperatures, the modal masses and the `Dataset2414` are not converted. The labels of the axes are not modified.
+
+`convert_to_si!.(data, Ref(ds164))` converts each dataset separately. The abscissa and the z-axis value are then not converted, and a `Dataset164` of `data` is not modified and its factors overwrite those of `ds164`.
 """
 function convert_to_si!(data::AbstractVector{<:UFFDataset}, ds164::Union{Dataset164, Nothing} = nothing; strict::Bool = false)
+    return convert_datasets!(data, ds164, strict, true)
+end
+
+# `replaceable`: the elements of `data` can be replaced, which is required to convert the abscissa and the z-axis
+function convert_datasets!(data, ds164, strict, replaceable)
     report = ConversionReport(ReportEntry[], ReportEntry[], ReportEntry[], ReportEntry[])
     incomplete = ReportEntry[]
-    conversions = Tuple{UFFDataset, Any}[]
+    conversions = Tuple{Int, UFFDataset, Any, Any}[]
 
     # Factors that apply before the first Dataset164 of the vector
     first164 = findfirst(ds -> ds isa Dataset164, data)
@@ -97,24 +104,37 @@ function convert_to_si!(data::AbstractVector{<:UFFDataset}, ds164::Union{Dataset
         end
 
         exponents, reason = conversion_exponents(ds)
+        axes_exponents, issues = convertible_axes(ds)
         if isnothing(exponents)
             push!(report.skipped, entry(reason))
-        elseif !has_unit(exponents)
+        elseif !has_unit(exponents) && !has_unit(axes_exponents) && isempty(issues)
             push!(report.already_si, entry("no data with a unit of length or force"))
         elseif !all(x -> isfinite(x) && x > 0, (L, F))
             push!(report.skipped, entry("the conversion factors are not valid"))
         else
             factors = exponents isa Tuple ? unit_factor(exponents, L, F) : unit_factor.(exponents, L, F)
+            axes_factors = unit_factor.(axes_exponents, L, F)
+            convert_axes = any(!isone, axes_factors)
+            if convert_axes && !replaceable
+                push!(issues, "the abscissa or the z-axis value is not converted, only the datasets of a vector can be converted entirely")
+                convert_axes = false
+            end
+            append!(issues, unconverted_quantities(ds))
+
             if unknown_factors
                 push!(report.already_si, entry("no conversion factors: the data are supposed to be in SI units"))
                 push!(report.warnings, last(report.already_si))
-            elseif L == F == 1 || (all(isone, factors) && !(ds isa Dataset164))
+            elseif L == F == 1
+                push!(report.already_si, entry("the conversion factors are equal to 1"))
+            elseif ds isa Dataset164 || convert_axes || any(!isone, factors)
+                push!(report.converted, entry(""))
+                push!(conversions, (index, ds, factors, convert_axes ? axes_factors : nothing))
+                append!(incomplete, entry.(issues))
+            elseif isempty(issues)
                 push!(report.already_si, entry("the conversion factors are equal to 1"))
             else
-                push!(report.converted, entry(""))
-                push!(conversions, (ds, factors))
+                push!(report.skipped, entry(join(issues, ", ")))
             end
-            append!(incomplete, entry.(unconverted_quantities(ds, L, F)))
         end
     end
 
@@ -127,8 +147,12 @@ function convert_to_si!(data::AbstractVector{<:UFFDataset}, ds164::Union{Dataset
     end
 
     # Step 2: conversion
-    for (ds, factors) in conversions
-        apply_factors!(ds, factors)
+    for (index, ds, factors, axes_factors) in conversions
+        if isnothing(axes_factors)
+            apply_factors!(ds, factors)
+        else
+            data[index] = converted_copy(ds, factors, axes_factors)
+        end
     end
 
     isempty(report.warnings) || @warn "Conversion to SI units, to be checked:\n" * join(summarize(report.warnings), "\n")
@@ -136,7 +160,7 @@ function convert_to_si!(data::AbstractVector{<:UFFDataset}, ds164::Union{Dataset
     return report
 end
 
-convert_to_si!(ds::UFFDataset, ds164::Dataset164; strict::Bool = false) = convert_to_si!([ds], ds164; strict)
+convert_to_si!(ds::UFFDataset, ds164::Dataset164; strict::Bool = false) = convert_datasets!([ds], ds164, strict, false)
 
 function convert_to_si!(ds::Dataset164, ds164::Dataset164; strict::Bool = false)
     if ds !== ds164
@@ -176,32 +200,59 @@ function conversion_exponents(ds::Union{Dataset55, Dataset58})
     return exponents, reason
 end
 
-# Quantities of a converted dataset that remain in their original units
-unconverted_quantities(::UFFDataset, L, F) = String[]
+"""
+    convertible_axes(ds)
 
-function unconverted_quantities(ds::Dataset58, L, F)
-    reasons = String[]
+Returns the exponents of the units of the abscissa and of the z-axis value, and the reasons why some of them cannot be converted. The exponents are zero if there is nothing to convert.
+"""
+convertible_axes(::UFFDataset) = [(0, 0, 0), (0, 0, 0)], String[]
+
+function convertible_axes(ds::Dataset58)
+    rotation = any(dir -> abs(dir) in 4:6, (ds.resp_dir, ds.ref_dir))
+    issues = String[]
     axes58 = (
         ("abscissa", ds.abs_spec_dtype, (ds.abs_len_unit_exp, ds.abs_force_unit_exp, ds.abs_temp_unit_exp)),
         ("z-axis value", iszero(ds.zval) ? 0 : ds.z_spec_dtype, (ds.z_len_unit_exp, ds.z_force_unit_exp, ds.z_temp_unit_exp))
     )
-    for (name, spec_dtype, general) in axes58
-        spec_dtype == 20 && continue # Order
-        exponents = unit_exponents(spec_dtype, false, general)
-        if isnothing(exponents)
-            push!(reasons, "the $name is not converted, the unit of its specific data type $spec_dtype is not known")
-        elseif !iszero(exponents[3]) || unit_factor(exponents, L, F) != 1
-            push!(reasons, "the $name is not converted")
+    exponents = map(axes58) do (name, spec_dtype, general)
+        spec_dtype == 20 && return (0, 0, 0) # Order
+        axis = unit_exponents(spec_dtype, false, general)
+        if isnothing(axis)
+            push!(issues, "the $name is not converted, the unit of its specific data type $spec_dtype is not known")
+        elseif !iszero(axis[3])
+            push!(issues, "the $name is not converted, the conversion of temperatures is not implemented")
+        elseif rotation && axis != unit_exponents(spec_dtype, true, general)
+            # The direction of an axis is not given
+            push!(issues, "the $name is not converted, it can be a translation or a rotation")
+        else
+            return axis
         end
+        return (0, 0, 0)
     end
 
-    return reasons
+    return collect(exponents), issues
 end
 
-function unconverted_quantities(ds::Dataset55, L, F)
+# Other quantities of a converted dataset that remain in their original units
+unconverted_quantities(::UFFDataset) = String[]
+
+function unconverted_quantities(ds::Dataset55)
     names = filter(name -> startswith(string(name), r"modal_mass|(real|imag)_modal"), collect(keys(ds.r8)))
-    (L == F == 1 || all(name -> iszero(ds.r8[name]), names)) && return String[]
+    all(name -> iszero(ds.r8[name]), names) && return String[]
     return ["the modal mass, or the modal A and B, are not converted"]
+end
+
+# The structure is immutable: the numbers of the axes can only be changed in a copy
+function converted_copy(ds::Dataset58, factor, (abs_factor, z_factor))
+    scale(x, a) = float(eltype(x)) == eltype(x) ? convert.(eltype(x), x .* a) : x .* a
+    converted = (
+        abs_min = ds.abs_min*abs_factor,
+        abs_increment = ds.abs_increment*abs_factor,
+        zval = ds.zval*z_factor,
+        abscissa = isempty(ds.abscissa) ? copy(ds.abscissa) : scale(ds.abscissa, abs_factor),
+        data = isone(factor) ? copy(ds.data) : scale(ds.data, factor)
+    )
+    return Dataset58((get(converted, name, getfield(ds, name)) for name in fieldnames(Dataset58)[3:end])...)
 end
 
 apply_factors!(ds::Union{Dataset15, Dataset2411}, factor) = ds.node_coords .*= factor

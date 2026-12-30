@@ -45,7 +45,7 @@ ds164 = Dataset164(9, "User Defined", 2, 3.28084, 0.224809, 1., 273.15) # foot, 
 convert_to_si!(data, ds164)
 
 # Convert only some of the datasets
-convert_to_si!(data[1:2], ds164)
+convert_to_si!(view(data, 1:2), ds164)
 ```
 
 The factors are those of the dataset 164: the values of the file are _divided_ by them. Here, 1 m = 3.28084 ft and 1 N = 0.224809 lbf.
@@ -77,9 +77,11 @@ The factors are those of the last `Dataset164` that precedes the dataset in `dat
 
 After the conversion, the length and force factors of each `Dataset164` of `data` are equal to 1. Converting twice, or converting a file written after a conversion, therefore does not change the data. _This does not hold for the factors given by_ `ds164`: they are applied at each call. The original factors of the skipped datasets are kept in the report only.
 
-The temperatures, the abscissas and z-axis values with a unit of length or force, the modal masses and the `Dataset2414` are not converted.
+A `Dataset58` whose abscissa or z-axis value has a unit of length or force is _replaced_ in `data` by a converted copy, since these numbers cannot be modified in place. The original dataset is not modified: use `data[i]` after the conversion, not a variable defined before. For the same reason, convert a part of a vector with `view(data, 1:2)`, not with the copy `data[1:2]`.
 
-`convert_to_si!.(data, Ref(ds164))` converts each dataset separately, but a `Dataset164` of `data` is then not modified and its factors overwrite those of `ds164`.
+The temperatures, the modal masses and the `Dataset2414` are not converted. The labels of the axes are not modified.
+
+`convert_to_si!.(data, Ref(ds164))` converts each dataset separately. The abscissa and the z-axis value are then not converted, and a `Dataset164` of `data` is not modified and its factors overwrite those of `ds164`.
 
 ]
 #api("Type", tone: "blue", [== `ConversionReport` <ConversionReport>])[

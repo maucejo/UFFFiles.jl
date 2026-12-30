@@ -737,8 +737,8 @@ end
         data = UFFFiles.UFFDataset[units(), nodes(), frf()]
         @test indices(convert_to_si!(data; strict = true).converted) == [1, 2, 3]
 
-        # Partial conversion: abscissa, modal mass
-        partial = (frf(abs_spec_dtype = 8),
+        # Partial conversion: abscissa of unknown direction, modal mass
+        partial = (frf(abs_spec_dtype = 8, ref_dir = 4),
                    with(readuff(joinpath(readpath, "dataset55.unv"))[1]; analysis_type = 2,
                         r8 = (freq = 1., modal_mass = 2., modal_visc_dr = 0., modal_hyst_dr = 0.)))
         for ds in partial
@@ -973,4 +973,92 @@ end
             writeuff(file, ds)
             @test read(file, String) == content
         end
+end
+
+@testset "convert_to_si abscissa and z-axis" begin
+        L, F = 39.37, 0.2248
+        units() = Dataset164(9, "Test", 2, L, F, 1., 273.15)
+        quietly(f) = Base.CoreLogging.with_logger(f, Base.CoreLogging.NullLogger())
+        # Force as a function of the displacement
+        curve(; fields...) = with(Dataset58(); id1 = "curve", resp_dir = 1, ref_dir = 1, ord_dtype = 4, num_pts = 3,
+                                  abs_spacing_type = 1, abs_min = 2., abs_increment = 0.5, abscissa = Float32[], data = ones(3),
+                                  ord_spec_dtype = 13, abs_spec_dtype = 8, fields...)
+        uneven(; fields...) = curve(; abs_spacing_type = 0, abs_min = 0., abs_increment = 0., abscissa = Float32[1, 2, 4], fields...)
+        values_of(ds) = [getfield(ds, n) for n in fieldnames(typeof(ds))]
+        convert_one(ds; strict = true) = (data = [units(), ds]; report = convert_to_si!(data; strict); (data[2], report))
+
+        # Even spacing
+        original = curve()
+        ds, report = convert_one(original)
+        @test (ds.abs_min, ds.abs_increment) == (2. * (1/L), 0.5 * (1/L))
+        @test ds.data ≈ fill(1/F, 3)
+        @test isempty(report.warnings) && getfield.(report.converted, :index) == [1, 2]
+        changed = (:abs_min, :abs_increment, :data)
+        @test all(n -> n in changed || getfield(ds, n) == getfield(original, n), fieldnames(Dataset58))
+        # The dataset is replaced: the original one is entirely unchanged
+        @test ds !== original
+        @test values_of(original) == values_of(curve())
+
+        # Uneven spacing, the type of the numbers is kept
+        ds, _ = convert_one(uneven())
+        @test ds.abscissa ≈ [1, 2, 4]/L
+        @test eltype(ds.abscissa) == Float32
+
+        # z-axis, General, and data without unit
+        ds, _ = convert_one(curve(abs_spec_dtype = 18, zval = 3., z_spec_dtype = 13))
+        @test ds.zval ≈ 3/F
+        @test (ds.abs_min, ds.abs_increment) == (2., 0.5)
+        ds, _ = convert_one(curve(abs_spec_dtype = 1, abs_len_unit_exp = 1, abs_force_unit_exp = 1))
+        @test ds.abs_increment ≈ 0.5/(L*F)
+        ds, report = convert_one(curve(ord_spec_dtype = 3))
+        @test ds.abs_increment ≈ 0.5/L && ds.data == ones(3)
+        @test getfield.(report.converted, :index) == [1, 2]
+
+        # Nothing to convert on the axes: the dataset is modified in place
+        original = curve(abs_spec_dtype = 18)
+        ds, _ = convert_one(original)
+        @test ds === original
+
+        # Twice, also after writing and reading
+        for original in (curve(), uneven())
+            data = UFFFiles.UFFDataset[units(), original]
+            convert_to_si!(data)
+            once = data[2]
+            convert_to_si!(data)
+            @test data[2] === once
+            mktempdir() do dir
+                file = joinpath(dir, "curve.unv")
+                writeuff(file, data)
+                data = readuff(file)
+                convert_to_si!(data)
+                @test [data[2].abs_min, data[2].abs_increment] ≈ [once.abs_min, once.abs_increment] rtol=1e-4
+                @test data[2].abscissa ≈ once.abscissa rtol=1e-4
+            end
+        end
+
+        # A view converts a part of a vector
+        data = [curve(), curve()]
+        convert_to_si!(view(data, 2:2), units())
+        @test data[1].abs_increment == 0.5 && data[2].abs_increment ≈ 0.5/L
+
+        # A single dataset cannot be replaced: the abscissa is signaled
+        ds = curve()
+        report = quietly(() -> convert_to_si!(ds, units()))
+        @test ds.data ≈ fill(1/F, 3) && ds.abs_increment == 0.5
+        @test length(report.converted) == 1 && occursin("abscissa", only(report.warnings).reason)
+        ds = curve(ord_spec_dtype = 3)
+        @test length(quietly(() -> convert_to_si!(ds, units())).skipped) == 1
+        ds = curve()
+        @test_throws ArgumentError convert_to_si!(ds, units(); strict = true)
+        @test values_of(ds) == values_of(curve())
+
+        # Cannot be converted: rotation or translation, unknown type, temperature
+        for fields in ((resp_dir = 4,), (ref_dir = -5,), (abs_spec_dtype = 21,), (abs_spec_dtype = 5,))
+            ds, report = quietly(() -> convert_one(curve(; fields...); strict = false))
+            @test (ds.abs_min, ds.abs_increment) == (2., 0.5)
+            @test occursin("abscissa", only(report.warnings).reason)
+            @test_throws ArgumentError convert_one(curve(; fields...))
+        end
+        # The unit of a frequency does not depend on the direction
+        @test isempty(convert_one(curve(resp_dir = 4, abs_spec_dtype = 18))[2].warnings)
 end
