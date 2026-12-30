@@ -18,6 +18,13 @@
 
 - Fix the reading of the data of `Dataset55`. Six real numbers were always kept for each node and only the first line was read: the data are now correct when a node does not have exactly six real numbers. *The size of the data changes in these cases*: `size(data, 1)` is now the number of values per node, without the zeros or the unrelated values that were added.
 
+- Convert the units with the exponents of the specification in `convert_to_si!`. *The results change in these cases*:
+  - rotational degrees of freedom (directions 4 to 6 of a `Dataset58`, values 4 to 6 of a 6 DOF `Dataset55`): rotations were converted as displacements and moments as forces;
+  - auto spectra and power spectral densities of a `Dataset58` (function types 2 and 9): the unit factor is now squared;
+  - `Dataset58` whose specific data type is General (1): the exponents given by the dataset are now used, instead of being ignored;
+  - stresses, heat fluxes and masses of a `Dataset58`, which were not converted;
+  - data of unknown unit: they are left unchanged, whereas the denominator alone could be converted.
+
 - Correct the fields listed in the docstrings of `Dataset15`, `Dataset18`, `Dataset58`, `Dataset151` and `Dataset2414`.
 
 - New documentation website, built with Calepin, and new logo.

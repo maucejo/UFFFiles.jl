@@ -566,3 +566,75 @@ end
             end
         end
 end
+
+# Copy of a dataset with other values in some fields
+function with(ds::T; fields...) where {T <: UFFFiles.UFFDataset}
+        return T((get(fields, n, deepcopy(getfield(ds, n))) for n in fieldnames(T)[3:end])...)
+end
+
+# Expected values computed from the Unit Exponents table of the specification (dataset 58, Addendum A)
+@testset "convert_to_si units exponents" begin
+        L, F = 39.37, 0.2248
+        ds164 = Dataset164(9, "Test", 2, L, F, 1., 273.15)
+        factor(ds) = (convert_to_si!(ds, ds164); only(unique(ds.data)))
+
+        ds58 = with(Dataset58(); func_type = 4, resp_dir = 1, ref_dir = 1, num_pts = 3, data = ones(3),
+                    ord_spec_dtype = 12, ord_denom_spec_dtype = 13)
+
+        # Direction of the response and of the reference
+        for sign in (1, -1), dir in 1:3
+            @test factor(with(ds58; resp_dir = sign*dir, ref_dir = sign*dir)) ≈ F/L
+            @test factor(with(ds58; resp_dir = sign*(dir + 3))) ≈ F
+            @test factor(with(ds58; ref_dir = sign*(dir + 3))) ≈ F
+            @test factor(with(ds58; resp_dir = sign*(dir + 3), ref_dir = sign*(dir + 3))) ≈ L*F
+        end
+        @test factor(with(ds58)) ≈ 0.0057099 rtol=1e-4
+        @test factor(with(ds58; resp_dir = 0, ref_dir = 0)) ≈ F/L
+
+        # Specific data types: (translational, rotational)
+        for (spec_dtype, translation, rotation) in (
+            (2, L^2/F, L/F), (3, 1, 1), (6, 1/(L*F), 1/(L*F)), (8, 1/L, 1), (9, 1/F, 1/(L*F)), (11, 1/L, 1),
+            (12, 1/L, 1), (13, 1/F, 1/(L*F)), (15, L^2/F, L/F), (16, L/F, 1/(L*F)), (17, 1, 1), (18, 1, 1), (19, 1, 1))
+            @test factor(with(ds58; ord_spec_dtype = spec_dtype, ord_denom_spec_dtype = 0)) ≈ translation
+            @test factor(with(ds58; ord_spec_dtype = spec_dtype, ord_denom_spec_dtype = 0, resp_dir = 4)) ≈ rotation
+            @test factor(with(ds58; ord_spec_dtype = 3, ord_denom_spec_dtype = spec_dtype)) ≈ 1/translation
+            @test factor(with(ds58; ord_spec_dtype = 3, ord_denom_spec_dtype = spec_dtype, ref_dir = 4)) ≈ 1/rotation
+        end
+
+        # General: the exponents are given by the dataset, whatever the direction
+        general = with(ds58; ord_spec_dtype = 1, ord_len_unit_exp = 1, ord_denom_spec_dtype = 0)
+        @test factor(with(general)) ≈ 1/L
+        @test factor(with(general)) ≈ 0.0254001 rtol=1e-5
+        @test factor(with(general; resp_dir = 5)) ≈ 1/L
+        @test factor(with(general; ord_force_unit_exp = 1)) ≈ 1/(L*F)
+        @test factor(with(general; ord_denom_spec_dtype = 1, ord_denom_force_unit_exp = 2)) ≈ F^2/L
+        # Exponents are only relevant for the type General
+        @test factor(with(ds58; ord_len_unit_exp = 3, ord_denom_force_unit_exp = 5)) ≈ F/L
+
+        # Auto spectrum (2) and power spectral density (9): square of the unit factor
+        spectrum = with(ds58; ord_denom_spec_dtype = 0)
+        @test factor(with(spectrum; func_type = 1)) ≈ 1/L
+        @test factor(with(spectrum; func_type = 2)) ≈ 1/L^2
+        @test factor(with(spectrum; func_type = 9)) ≈ 1/L^2
+        for func_type in setdiff(0:27, (2, 9))
+            @test factor(with(spectrum; func_type)) ≈ 1/L
+        end
+        # General: the exponents are those of the function itself, the square is already included
+        @test factor(with(general; func_type = 9, ord_len_unit_exp = 2)) ≈ 1/L^2
+
+        # Dataset 55: the values 4 to 6 of a node are rotations when there are 6 degrees of freedom
+        ds55 = with(Dataset55(); analysis_type = 5, r8 = (freq = 1.,), data_charac = 3, spec_dtype = 8, dtype = 2,
+                    ndv_per_node = 6, node_number = [1, 2], data = ones(6, 2))
+        for (spec_dtype, translation, rotation) in ((3, 1, 1), (4, 1/F, 1/(L*F)), (8, 1/L, 1), (9, 1/F, 1/(L*F)),
+                                                    (11, 1/L, 1), (12, 1/L, 1))
+            ds = with(ds55; spec_dtype)
+            convert_to_si!(ds, ds164)
+            @test ds.data ≈ repeat([fill(translation, 3); fill(rotation, 3)], 1, 2)
+            ds = with(ds55; spec_dtype, data_charac = 2, ndv_per_node = 3, data = ones(ComplexF64, 3, 2))
+            convert_to_si!(ds, ds164)
+            @test ds.data ≈ fill(translation, 3, 2)
+        end
+        for spec_dtype in (2, 15)
+            @test factor(with(ds55; spec_dtype, data_charac = 4)) ≈ L^2/F
+        end
+end
