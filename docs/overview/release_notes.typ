@@ -8,6 +8,20 @@
 
 #title()
 
+= Unreleased
+
+- `readuff(file; keep_unknown = true)` returns the datasets that are not supported as `RawDataset`, that `writeuff` writes without any change. By default, they are still skipped with a warning.
+
+- `readuff(file; datasets = [55, 58])` reads only some datasets. The other ones are not parsed.
+
+- `readuff` reads any stream, and the new function `eachuff` reads the datasets one at a time.
+
+- The reading errors are now `UFFParseError`, that gives the number of the dataset, its position in the file and the line. *The type of the errors changes*: the code that caught `ArgumentError`, `BoundsError` or `MethodError` when reading a damaged file must be adapted. An unsupported file extension still throws an `ArgumentError`.
+
+- New function `validate` to check the consistency of a `Dataset58` and the nodes used by the datasets of a file.
+
+- Read the datasets 58b written in big endian.
+
 = v1.2.3
 
 - Fix the reading of `Dataset2414` for static non-linear analyses, whose analysis type is 9.

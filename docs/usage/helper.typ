@@ -147,6 +147,46 @@ Converts a vector of Dataset55 objects into a matrix of data values and a vector
 ]
 // api:end
 
+= Check the datasets
+
+`validate` looks for inconsistencies, without throwing any error. The result is empty if no problem is found:
+
+```julia
+data = readuff("path/to/your/file.uff")
+
+for problem in validate(data)
+    println(problem.index, " ", problem.level, " ", problem.field, ": ", problem.message)
+end
+```
+
+// api:begin docs validate
+#api("Function", tone: "purple", [== `validate` <validate>])[
+```julia
+validate(ds)
+validate(data)
+```
+
+Checks the consistency of a dataset, or of all the datasets of a vector, and returns the list of the problems. No error is thrown.
+
+*Input*
+
+- `ds`: A dataset.
+- `data`: A vector of datasets.
+
+*Output*
+
+- A vector of named tuples `(level, field, message)`, or `(index, level, field, message)` for a vector of datasets, where `index` is the position of the dataset. The vector is empty if no problem is found. The level is `:error` if the dataset is not consistent or cannot be written correctly, and `:warning` if it must be checked.
+
+*Notes*
+
+Only the following points are checked:
+
+- `Dataset58`: number of points, spacing, abscissa and type of the data;
+- vector of datasets: the nodes used in `Dataset55`, `Dataset58`, `Dataset82` and `Dataset2412` exist in a `Dataset15` or a `Dataset2411` of the vector, if there is one.
+
+]
+// api:end
+
 = Get the connectivity matrix
 
 ```julia

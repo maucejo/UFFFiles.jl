@@ -28,10 +28,17 @@ nodes = data[1]
 nodes.node_coords
 ```
 
-To keep the datasets of a given type, filter the vector:
+To read only some types of datasets, give their numbers. The other ones are skipped without being parsed:
 
 ```julia
-functions = filter(d -> d isa Dataset58, data)
+functions = readuff("path/to/your/file.uff"; datasets = 58)
+data = readuff("path/to/your/file.uff"; datasets = [15, 55])
+```
+
+`readuff` also reads any stream, for example a downloaded or compressed file:
+
+```julia
+data = open(readuff, "path/to/your/file.uff")
 ```
 
 The fields of each type are described in the #link("../datasets/index.html")[pages of the datasets].
@@ -43,21 +50,110 @@ The fields of each type are described in the #link("../datasets/index.html")[pag
 // api:begin docs readuff
 #api("Function", tone: "purple", [== `readuff` <readuff>])[
 ```julia
-readuff(filename::AbstractString) -> Vector{UFFDataset}
+readuff(filename::AbstractString; keep_unknown = false, datasets = nothing) -> Vector{UFFDataset}
+readuff(io::IO; keep_unknown = false, datasets = nothing) -> Vector{UFFDataset}
 ```
 
-Reads a UFF (Universal File Format) file and parses its contents into a vector of UFFDataset objects.
+Reads a UFF (Universal File Format) file, or a stream, and parses its contents into a vector of UFFDataset objects.
 
 *Input*
 
-#fields(
-  ([`filename`], [`AbstractString`], [The path to the UFF file to be read.]),
-)
+- `filename::AbstractString`: The path to the UFF file to be read.
+- `io::IO`: The stream to be read, from its current position.
+- `keep_unknown::Bool`: If `true`, the datasets that are not supported are returned as `RawDataset`, that `writeuff` writes without any change. Otherwise, they are skipped with a warning.
+- `datasets`: The number of the datasets to be read, or a collection of numbers, for example `[55, 58]`. The other ones are skipped without being parsed. The number 58 includes the binary datasets 58b. By default, all the datasets are read.
 
 *Output*
 
 #fields(
   ([`data`], [`Vector{UFFDataset}`], [A vector containing the parsed UFF datasets.]),
+)
+
+If a dataset cannot be read, a `UFFParseError` gives its number and its position in the file.
+
+]
+// api:end
+
+= Read a large file <iterate>
+
+`eachuff` reads one dataset at a time, so that the whole file is never in memory:
+
+```julia
+for dataset in eachuff("path/to/your/file.uff"; datasets = 58)
+    println(dataset.resp_node, " ", dataset.resp_dir)
+end
+```
+
+// api:begin docs eachuff
+#api("Function", tone: "purple", [== `eachuff` <eachuff>])[
+```julia
+eachuff(filename::AbstractString; keep_unknown = false, datasets = nothing)
+eachuff(io::IO; keep_unknown = false, datasets = nothing)
+```
+
+Returns an iterator that reads the datasets of a file, or of a stream, one at a time. A large file can thus be processed without being entirely in memory.
+
+The arguments are those of `readuff`. The iterator can be used only once. The file is closed once the last dataset is read, or when an error occurs. To stop before the end, use `open(io -> ..., filename)` and `eachuff(io)`, so that the file is closed.
+
+*Example*
+
+```julia
+for dataset in eachuff("file.uff"; datasets = 58)
+    println(dataset.resp_node, " ", dataset.resp_dir)
+end
+```
+
+]
+// api:end
+
+= Keep the unsupported datasets <unknown>
+
+By default, the datasets that are not #link("../datasets/index.html")[supported] are skipped with a warning, so they are lost if you write the file again. With `keep_unknown = true`, they are returned as `RawDataset` and written without any change:
+
+```julia
+data = readuff("path/to/your/file.uff"; keep_unknown = true)
+# ... modify some datasets ...
+writeuff("path/to/your/new_file.uff", data)
+```
+
+// api:begin docs RawDataset
+#api("Type", tone: "blue", [== `RawDataset` <RawDataset>])[
+A struct containing a UFF dataset that is not supported by the package. Its bytes are kept, so that `writeuff` writes it without any change.
+
+*Fields*
+
+#fields(
+  ([`type`], [`Symbol`], [Data set type]),
+  ([`name`], [`String`], [Data set name]),
+  ([`number`], [`String`], [Number of the dataset, for example "2420"]),
+  ([`header`], [`String`], [Whole line that contains the number, with its line break]),
+  ([`content`], [`Vector{UInt8}`], [Bytes between the header and the last delimiter]),
+  ([`delimiters`], [`Tuple{String, String}`], [Lines that start and end the dataset, with their line breaks]),
+)
+
+]
+// api:end
+
+= Understand a reading error <errors>
+
+If a dataset cannot be read, the error gives its number and its position in the file:
+
+```text
+UFFParseError: the dataset 2411, line 14 of the file, cannot be read (dataset at byte 640).
+Only 2 of the 3 fields could be read in the record "  1.0E+00  2.0E+00".
+```
+
+// api:begin docs UFFParseError
+#api("Type", tone: "blue", [== `UFFParseError` <UFFParseError>])[
+The error thrown when a dataset cannot be read.
+
+*Fields*
+
+#fields(
+  ([`dataset`], [`String`], [Number of the dataset, for example "58b"]),
+  ([`position`], [`Int`], [Position of the dataset in the file: number of bytes that precede its first delimiter]),
+  ([`line`], [`Union{Int, Nothing}`], [Number of the line that was read when the error occurred, or `nothing` if it is not known]),
+  ([`cause`], [`Exception`], [Original error]),
 )
 
 ]
