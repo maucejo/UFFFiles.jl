@@ -12,6 +12,9 @@ module UFFFiles
     # Report of the conversion to SI units
     export ConversionReport
 
+    # Error thrown when a dataset cannot be read
+    export UFFParseError
+
     # Exported functions - Main functions
     export readuff, writeuff
 

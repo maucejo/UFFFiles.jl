@@ -9,6 +9,8 @@ Reads a UFF (Universal File Format) file and parses its contents into a vector o
 
 **Output**
 - `data::Vector{UFFDataset}`: A vector containing the parsed UFF datasets.
+
+If a dataset cannot be read, a `UFFParseError` gives its number and its position in the file.
 """
 function readuff(filename::AbstractString; keep_unknown::Bool = false)
     check_file_extension(filename)
@@ -38,7 +40,12 @@ function parse_block(block, keep_unknown)
         # The header of a dataset 58b is read again by its parser
         mark(io)
         readline(io)
-        return parse_function(io)
+        try
+            return parse_function(io)
+        catch cause
+            cause isa InterruptException && rethrow()
+            throw(UFFParseError(block, io, cause))
+        end
     elseif keep_unknown
         isempty(block.closing) && @warn "The final delimiter \"    -1\" of the dataset $(block.number) is missing"
         return RawDataset(block)

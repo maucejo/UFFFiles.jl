@@ -438,6 +438,8 @@ function parse_dataset55(io)
      # Parse Record 6 - Format (6I10)
      r6 = read_record(io)
      model_type, analysis_type, data_charac, spec_dtype, dtype, ndv_per_node = @scanf(r6, "%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int)[2:end]
+     check_code(analysis_type, 0:6, "analysis type")
+     check_code(dtype, (2, 5), "data type")
 
      # Record 7 - Format (8I10)
      r7 = read_record(io)

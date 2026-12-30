@@ -50,6 +50,16 @@ function check_field_count(count, expected, record)
 end
 
 """
+    check_code(value, allowed, name)
+
+Throws an error if a code read in a dataset is not one of the values of the specification.
+"""
+function check_code(value, allowed, name)
+    value in allowed && return nothing
+    throw(ArgumentError("The $name $value is not supported (allowed values: $(join(allowed, ", ")))."))
+end
+
+"""
     is_delimiter(line) -> Bool
 
 Tells if a line is the delimiter `    -1` that starts and ends a dataset, whatever the spaces that follow it.

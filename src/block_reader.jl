@@ -120,3 +120,52 @@ function block_io(block)
     write(io, block.header, block.content, block.closing)
     return seekstart(io)
 end
+
+"""
+    UFFParseError
+
+The error thrown when a dataset cannot be read.
+
+**Fields**
+- `dataset::String`: Number of the dataset, for example "58b"
+- `position::Int`: Position of the dataset in the file: number of bytes that precede its first delimiter
+- `line::Union{Int, Nothing}`: Number of the line that was read when the error occurred, or `nothing` if it is not known
+- `cause::Exception`: Original error
+"""
+struct UFFParseError <: Exception
+    dataset::String
+    position::Int
+    line::Union{Int, Nothing}
+    cause::Exception
+end
+
+function Base.showerror(io::IO, error::UFFParseError)
+    print(io, "UFFParseError: the dataset $(error.dataset)")
+    print(io, isnothing(error.line) ? "" : ", line $(error.line) of the file,")
+    print(io, " cannot be read (dataset at byte $(error.position)).\n")
+    if error.cause isa ArgumentError
+        print(io, error.cause.msg)
+    elseif error.cause isa BoundsError
+        print(io, "A record is shorter than expected.")
+    else
+        print(io, "Cause: ")
+        showerror(io, error.cause)
+    end
+end
+
+# Builds the error from the position of the parser in the block
+function UFFParseError(block::Block, io, cause)
+    bytes_read = position(io)
+    sizes = binary_sizes(block.header)
+    text = if isnothing(sizes)
+        ncodeunits(block.header) + length(block.content) + ncodeunits(block.closing)
+    else # The ASCII lines only
+        newlines = findall(==(UInt8('\n')), block.content)
+        ncodeunits(block.header) + get(newlines, first(sizes), length(block.content))
+    end
+
+    # Once the whole dataset is read, the line is not known, unless the file is truncated
+    known = isnothing(sizes) ? bytes_read < text || isempty(block.closing) : bytes_read <= text
+    line = known ? block.line + count(==(UInt8('\n')), view(io.data, 1:bytes_read)) : nothing
+    return UFFParseError(block.number, block.position, line, cause)
+end

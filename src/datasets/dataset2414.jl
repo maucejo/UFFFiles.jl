@@ -759,6 +759,9 @@ function parse_dataset2414(io)
     # Record 9 - FORMAT (6I10)
     r9 = read_record(io)
     model_type, analysis_type, data_characteristic, result_type, dtype, num_data_values = @scanf(r9, "%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int)[2:end]
+    check_code(analysis_type, (0:7..., 9), "analysis type")
+    check_code(dtype, (1, 2, 4, 5, 6), "data type")
+    check_code(dataset_location, (1, 2, 3, 5), "dataset location")
 
     # Record 10-11 fields - FORMAT (8I10)
     int_analysis_type_raw = Int[]

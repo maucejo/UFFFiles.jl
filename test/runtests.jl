@@ -525,7 +525,7 @@ end
             for block in blocks
                 file = joinpath(dir, "nodes.unv")
                 write(file, "    -1\n" * block * "    -1\n")
-                @test_throws ArgumentError readuff(file)
+                @test_throws UFFParseError readuff(file)
             end
         end
 end
@@ -812,7 +812,7 @@ end
                 data = Base.CoreLogging.with_logger(() -> readuff(file), logger)
                 string(length(data), any(l -> occursin("-1", l.message), logger.logs) ? " warning" : " silent")
             catch e
-                e isa ArgumentError && occursin("nexpected end of file", e.msg) ? "unexpected end" : "other error: " * sprint(showerror, e)
+                e isa UFFParseError && occursin("nexpected end of file", e.cause.msg) ? "unexpected end" : "other error: " * sprint(showerror, e)
             end
             println(basename(file), "|", result)
             flush(stdout)
@@ -941,7 +941,7 @@ end
             bytes[last(header)] = UInt8('3')
             write(file, bytes)
             error = try readuff(file) catch e; e end
-            @test error isa ArgumentError && occursin("floating point", error.msg)
+            @test error isa UFFParseError && occursin("floating point", error.cause.msg)
         end
 end
 
@@ -1122,5 +1122,95 @@ end
             @test occursin("2420", sprint(show, raw))
             report = Base.CoreLogging.with_logger(() -> convert_to_si!([raw]), Base.CoreLogging.NullLogger())
             @test length(report.skipped) == 1
+        end
+end
+
+@testset "located errors" begin
+        nodes = read(joinpath(readpath, "dataset15.unv"), String)
+        nlines = count("\n", nodes)
+        function parse_error(content)
+            mktempdir() do dir
+                file = joinpath(dir, "file.unv")
+                write(file, content)
+                try readuff(file) catch e; e end
+            end
+        end
+
+        # Dataset, position of its first delimiter, line of the record that cannot be read, cause
+        bad = "    -1\n  2411\n         1         1         1        11\n  1.0E+00  2.0E+00\n    -1\n"
+        error = parse_error(nodes * bad)
+        @test error isa UFFParseError
+        @test (error.dataset, error.position, error.line) == ("2411", ncodeunits(nodes), nlines + 4)
+        @test error.cause isa ArgumentError
+        message = sprint(showerror, error)
+        @test all(occursin(message), ("2411", "line $(nlines + 4)", "2 of the 3 fields"))
+        # The position can be used to read the dataset again
+        @test String(codeunits(nodes * bad)[error.position .+ (1:6)]) == "    -1"
+        # Windows line breaks
+        error = parse_error(replace(nodes * bad, "\n" => "\r\n"))
+        @test (error.position, error.line) == (ncodeunits(nodes) + nlines, nlines + 4)
+
+        # Truncated dataset: the end of the file
+        error = parse_error(nodes * "    -1\n  2411\n         1         1         1        11\n")
+        @test (error.dataset, error.line) == ("2411", nlines + 3)
+
+        # The line has no meaning in the binary data
+        bytes = read(joinpath(readpath, "dataset58_case1_binary.unv"))
+        error = parse_error(bytes[1:end-1000])
+        @test error isa UFFParseError && error.dataset == "58b" && isnothing(error.line)
+        @test occursin("58b", sprint(showerror, error))
+
+        # Codes that are not in the specification
+        ascii = read(joinpath(readpath, "dataset58_case1_ascii.unv"), String)
+        record7 = split(ascii, "\n")[9]
+        for (content, reason) in (
+            replace(ascii, record7 => "         3" * record7[11:end]) => "ordinate data type",
+            replace(ascii, record7 => record7[1:20] * "         7" * record7[31:end]) => "spacing",
+            replace(read(joinpath(readpath, "dataset55.unv"), String), "         8         5         3" => "         8         9         3") => "data type")
+            error = parse_error(content)
+            @test error isa UFFParseError && occursin(reason, sprint(showerror, error))
+        end
+
+        # Short records: no BoundsError for the user
+        for content in ("    -1\n    58\nNONE\n    -1\n", replace(ascii, r"\n[^\n]*\n    -1\s*$" => "\n 1.0\n    -1\n"))
+            @test parse_error(content) isa UFFParseError
+        end
+end
+
+# In another process, since an endless loop cannot be interrupted
+@testset "files truncated anywhere" begin
+        script = """
+        using UFFFiles
+        ncases = 0
+        for file in ARGS, keep_unknown in (false, true)
+            bytes = read(file)
+            small = length(bytes) < 300_000
+            stops = [round.(Int, range(0, length(bytes); length = small ? 25 : 4)); small ? (length(bytes) .- (1:12)) : Int[]]
+            for stop in stops
+                try
+                    Base.CoreLogging.with_logger(Base.CoreLogging.NullLogger()) do
+                        write(joinpath(dirname(@__FILE__), "truncated.unv"), bytes[1:stop])
+                        readuff(joinpath(dirname(@__FILE__), "truncated.unv"); keep_unknown)
+                    end
+                catch error
+                    error isa UFFParseError || println(basename(file), " at ", stop, ": ", typeof(error))
+                    isempty(sprint(showerror, error)) && println(basename(file), ": no message")
+                end
+                global ncases += 1
+            end
+        end
+        println("done: ", ncases > 1000)
+        """
+        mktempdir() do dir
+            path, output = joinpath(dir, "script.jl"), joinpath(dir, "output.txt")
+            write(path, script)
+            files = filter(isfile, abspath.(readdir(readpath; join = true)))
+            command = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) $path $files`
+            process = run(pipeline(command; stdout = output); wait = false)
+            timer = Timer(_ -> kill(process, Base.SIGKILL), 180)
+            wait(process)
+            close(timer)
+            @test success(process)
+            @test readlines(output) == ["done: true"]
         end
 end

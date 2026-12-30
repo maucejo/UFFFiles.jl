@@ -726,6 +726,8 @@ function parse_dataset58(io)
     # Record 7
     r7 = fortran_reals(read_record(io))
     ord_dtype, num_pts, abs_spacing_type, abs_min, abs_increment, zval = @scanf(r7, "%10i%10i%10i%13e%13e%13e", Int, Int, Int, Float64, Float64, Float64)[2:end]
+    check_code(ord_dtype, (2, 4, 5, 6), "ordinate data type")
+    check_code(abs_spacing_type, (0, 1), "abscissa spacing")
 
     # Record 8
     r8 = read_record(io)
