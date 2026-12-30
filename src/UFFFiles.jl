@@ -16,7 +16,7 @@ module UFFFiles
     export UFFParseError
 
     # Exported functions - Main functions
-    export readuff, writeuff
+    export readuff, eachuff, writeuff
 
     # Helper functions
     export connectivity_matrix, convert_to_si!, dataset_type, collect_to_mat,

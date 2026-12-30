@@ -8,11 +8,20 @@ Reads the datasets of a stream one after the other, as blocks of bytes. The stre
 """
 mutable struct BlockReader{I <: IO}
     io::I
-    position::Int # Number of bytes read
-    line::Int     # Number of line breaks read, bytes of the binary data included
+    position::Int # Position in the stream, in bytes
+    line::Int     # Number of line breaks read, those of the binary data included
 end
 
-BlockReader(io::IO) = BlockReader(io, 0, 0)
+BlockReader(io::IO) = BlockReader(io, stream_position(io), 0)
+
+# Some streams, such as pipes, do not have a position
+function stream_position(io)
+    try
+        return Int(position(io))
+    catch
+        return 0
+    end
+end
 
 """
     Block

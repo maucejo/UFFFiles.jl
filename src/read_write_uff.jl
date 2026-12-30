@@ -1,33 +1,88 @@
 """
-    readuff(filename::AbstractString; keep_unknown = false) -> Vector{UFFDataset}
+    readuff(filename::AbstractString; keep_unknown = false, datasets = nothing) -> Vector{UFFDataset}
+    readuff(io::IO; keep_unknown = false, datasets = nothing) -> Vector{UFFDataset}
 
-Reads a UFF (Universal File Format) file and parses its contents into a vector of UFFDataset objects.
+Reads a UFF (Universal File Format) file, or a stream, and parses its contents into a vector of UFFDataset objects.
 
 **Input**
 - `filename::AbstractString`: The path to the UFF file to be read.
+- `io::IO`: The stream to be read, from its current position.
 - `keep_unknown::Bool`: If `true`, the datasets that are not supported are returned as `RawDataset`, that `writeuff` writes without any change. Otherwise, they are skipped with a warning.
+- `datasets`: The number of the datasets to be read, or a collection of numbers, for example `[55, 58]`. The other ones are skipped without being parsed. The number 58 includes the binary datasets 58b. By default, all the datasets are read.
 
 **Output**
 - `data::Vector{UFFDataset}`: A vector containing the parsed UFF datasets.
 
 If a dataset cannot be read, a `UFFParseError` gives its number and its position in the file.
 """
-function readuff(filename::AbstractString; keep_unknown::Bool = false)
+function readuff(filename::AbstractString; kwargs...)
     check_file_extension(filename)
+    return open(io -> readuff(io; kwargs...), filename)
+end
 
-    # Initialize an array to hold parsed datasets
-    data = Vector{UFFDataset}(undef, 0)
-    open(filename, "r") do io
-        reader = BlockReader(io)
+readuff(io::IO; kwargs...) = collect(eachuff(io; kwargs...))
+
+"""
+    eachuff(filename::AbstractString; keep_unknown = false, datasets = nothing)
+    eachuff(io::IO; keep_unknown = false, datasets = nothing)
+
+Returns an iterator that reads the datasets of a file, or of a stream, one at a time. A large file can thus be processed without being entirely in memory.
+
+The arguments are those of `readuff`. The iterator can be used only once. The file is closed once the last dataset is read, or when an error occurs. To stop before the end, use `open(io -> ..., filename)` and `eachuff(io)`, so that the file is closed.
+
+**Example**
+```julia
+for dataset in eachuff("file.uff"; datasets = 58)
+    println(dataset.resp_node, " ", dataset.resp_dir)
+end
+```
+"""
+function eachuff(filename::AbstractString; kwargs...)
+    check_file_extension(filename)
+    return EachUFF(open(filename); close_io = true, kwargs...)
+end
+
+eachuff(io::IO; kwargs...) = EachUFF(io; close_io = false, kwargs...)
+
+struct EachUFF{R <: BlockReader, S}
+    reader::R
+    selection::S # `nothing` or numbers of the datasets
+    keep_unknown::Bool
+    close_io::Bool
+end
+
+function EachUFF(io::IO; close_io, keep_unknown::Bool = false, datasets = nothing)
+    return EachUFF(BlockReader(io), dataset_numbers(datasets), keep_unknown, close_io)
+end
+
+dataset_numbers(::Nothing) = nothing
+dataset_numbers(number::Union{Integer, AbstractString}) = [string(number)]
+dataset_numbers(numbers) = String[string(number) for number in numbers]
+
+isselected(number, ::Nothing) = true
+isselected(number, selection) = number in selection || (number == "58b" && "58" in selection)
+
+Base.IteratorSize(::Type{<:EachUFF}) = Base.SizeUnknown()
+Base.eltype(::Type{<:EachUFF}) = UFFDataset
+
+function Base.iterate(iterator::EachUFF, _ = nothing)
+    (; reader, selection, keep_unknown, close_io) = iterator
+    close_io && !isopen(reader.io) && return nothing
+
+    try
         while true
-            block = next_block!(reader)
+            block = next_block!(reader, number -> isselected(number, selection))
             isnothing(block) && break
             dataset = parse_block(block, keep_unknown)
-            isnothing(dataset) || push!(data, dataset)
+            isnothing(dataset) || return dataset, nothing
         end
+    catch
+        close_io && close(reader.io)
+        rethrow()
     end
 
-    return data
+    close_io && close(reader.io)
+    return nothing
 end
 
 # Returns `nothing` if the dataset is skipped

@@ -1214,3 +1214,80 @@ end
             @test readlines(output) == ["done: true"]
         end
 end
+
+# Stream that can only be read forward
+struct ForwardOnly <: IO
+        io::IOBuffer
+end
+Base.eof(s::ForwardOnly) = eof(s.io)
+Base.read(s::ForwardOnly, ::Type{UInt8}) = read(s.io, UInt8)
+
+@testset "streams, filtering and iteration" begin
+        fields_of(data) = [getfield(ds, n) for ds in data for n in fieldnames(typeof(ds))]
+        same(a, b) = isequal(fields_of(a), fields_of(b))
+        files = ["dataset15.unv", "dataset151_164_58_55.unv", "dataset58_case1_binary.unv", "unsupported_dataset.unv", "dataset58_case8_ascii.unv"]
+        unknown = Vector{UInt8}(codeunits("    -1\n  2420\nabc\n    -1\n"))
+        # Some files have no final line break
+        bytes = [reduce(vcat, [read(joinpath(readpath, file)); UInt8('\n')] for file in files[[1, 2, 3, 5]]); unknown]
+        expected = readuff(IOBuffer(bytes); keep_unknown = true)
+        @test dataset_type.(expected) == [:Dataset15, :Dataset151, :Dataset164, :Dataset58, :Dataset55, :Dataset58, :Dataset58, :RawDataset]
+
+        # Streams
+        for name in files
+            file = joinpath(readpath, name)
+            quietly(f) = Base.CoreLogging.with_logger(f, Base.CoreLogging.NullLogger())
+            reference = quietly(() -> readuff(file))
+            @test same(quietly(() -> open(readuff, file)), reference)
+            @test same(quietly(() -> readuff(IOBuffer(read(file)))), reference)
+            @test same(quietly(() -> readuff(ForwardOnly(IOBuffer(read(file))))), reference)
+        end
+        # The position is that of the stream
+        io = IOBuffer("abcd    -1\n    15\nabc\n    -1\n")
+        skip(io, 4)
+        error = try readuff(io) catch e; e end
+        @test error isa UFFParseError && error.position == 4
+
+        # Selection of the datasets
+        select(datasets; keep_unknown = false) = readuff(IOBuffer(bytes); datasets, keep_unknown)
+        @test dataset_type.(@test_logs select([55, 58])) == [:Dataset58, :Dataset55, :Dataset58, :Dataset58]
+        @test same(select([55, 58]), filter(ds -> ds isa Union{Dataset55, Dataset58}, expected))
+        @test length(select(58)) == length(select((58,))) == length(select("58")) == length(select(["58"])) == 3
+        @test length(select("58b")) == 1
+        @test isempty(@test_logs select(Int[]))
+        @test dataset_type.(@test_logs select([15, 2420]; keep_unknown = true)) == [:Dataset15, :RawDataset]
+        @test length(@test_logs (:warn, r"2420") select([15, 2420])) == 1
+        @test length(readuff(joinpath(readpath, files[2]); datasets = [164])) == 1
+        @test length(load(joinpath(readpath, files[2]); datasets = [164])) == 1
+        # The other datasets are not parsed: their errors do not matter
+        bad = "    -1\n  2411\nabc\n    -1\n"
+        content = [codeunits(bad); bytes]
+        @test_throws UFFParseError readuff(IOBuffer(content))
+        @test same(readuff(IOBuffer(content); datasets = 58), select(58))
+
+        # Iteration
+        @test same(collect(eachuff(IOBuffer(bytes); keep_unknown = true)), expected)
+        @test eltype(eachuff(IOBuffer(bytes))) == UFFFiles.UFFDataset
+        @test same([ds for ds in eachuff(IOBuffer(bytes); datasets = 58)], select(58))
+        mktempdir() do dir
+            file = joinpath(dir, "file.unv")
+            write(file, bytes)
+            iterator = eachuff(file; keep_unknown = true)
+            @test same(collect(iterator), expected)
+            @test !isopen(iterator.reader.io)
+            # One dataset at a time: the error comes after the first ones
+            write(file, [bytes; codeunits(bad)])
+            n = 0
+            iterator = eachuff(file; keep_unknown = true)
+            @test_throws UFFParseError for _ in iterator
+                n += 1
+            end
+            @test n == length(expected)
+            @test !isopen(iterator.reader.io)
+            # A stream given by the user is not closed
+            open(file) do io
+                @test dataset_type(first(eachuff(io))) == :Dataset15
+                @test isopen(io)
+            end
+            @test_throws ArgumentError eachuff(joinpath(dir, "file.txt"))
+        end
+end
