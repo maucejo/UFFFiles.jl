@@ -1379,3 +1379,74 @@ end
             @test error isa UFFParseError && occursin("byte order", sprint(showerror, error))
         end
 end
+
+@testset "frf_matrix" begin
+        quietly(f) = Base.CoreLogging.with_logger(f, Base.CoreLogging.NullLogger())
+        value(output, input, k) = complex(100output[1] + 10output[2] + input[1] + k/10, -(input[2] + k))
+        frf(output, input; fields...) = with(Dataset58(); func_type = 4, resp_node = output[1], resp_dir = output[2],
+                                             ref_node = input[1], ref_dir = input[2], ord_dtype = 6, num_pts = 4,
+                                             abs_spacing_type = 1, abs_min = 5., abs_increment = 0.5, abscissa = Float64[],
+                                             abs_spec_dtype = 18, ord_spec_dtype = 12, ord_denom_spec_dtype = 13,
+                                             data = [value(output, input, k) for k in 1:4], fields...)
+
+        # 3 outputs and 2 inputs in any order, with other datasets
+        outputs, inputs = [(2, 3), (10, 1), (10, 3)], [(1, 3), (2, 3)]
+        frfs = [frf(o, i) for o in outputs for i in inputs][[4, 1, 6, 3, 2, 5]]
+        coherence = with(frfs[1]; func_type = 6)
+        data = UFFFiles.UFFDataset[Dataset151(); frfs[1:3]; coherence; frfs[4:6]]
+        result = @test_logs frf_matrix(data)
+        @test propertynames(result) == (:H, :freq, :outputs, :inputs)
+        @test size(result.H) == (3, 2, 4)
+        @test result.H isa Array{ComplexF64, 3}
+        @test result.freq == [5., 5.5, 6., 6.5]
+        @test (result.outputs, result.inputs) == (outputs, inputs)
+        @test result.H == [value(o, i, k) for o in outputs, i in inputs, k in 1:4]
+        @test frf_matrix(frfs).H == result.H
+
+        # Order: node, axis, then positive direction first
+        dofs = [(1, 0), (1, 1), (1, -1), (1, 2), (1, -3), (1, 4), (2, 1)]
+        @test frf_matrix([frf(o, (1, 1)) for o in reverse(dofs)]).outputs == dofs
+
+        # Uneven spacing, single precision
+        uneven = [frf(o, (1, 3); abs_spacing_type = 0, abscissa = Float32[1, 2, 4, 8], ord_dtype = 5, data = ComplexF32[1, 2, 3, 4im]) for o in outputs]
+        result = frf_matrix(uneven)
+        @test result.freq == [1, 2, 4, 8] && result.H isa Array{ComplexF32, 3}
+        @test result.H[2, 1, :] == [1, 2, 3, 4im]
+
+        # Missing channel
+        result = @test_logs (:warn, r"\(10, 1\).*\(1, 3\)") frf_matrix(filter(ds -> (ds.resp_node, ds.resp_dir, ds.ref_node) != (10, 1, 1), frfs))
+        @test all(z -> isnan(real(z)) && isnan(imag(z)), result.H[2, 1, :])
+        @test count(isnan, result.H) == 4
+
+        # Datasets that cannot be gathered
+        for (reason, others) in ("abscissa" => [frf((3, 1), (1, 3); abs_increment = 0.6)],
+                                 "number of points" => [frf((3, 1), (1, 3); num_pts = 1, data = [1im])],
+                                 "abs_spacing_type" => [frf((3, 1), (1, 3); abs_spacing_type = 0, abscissa = [5., 5.5, 6., 6.5])],
+                                 "several" => [frf((2, 3), (1, 3))])
+            error = try frf_matrix([frfs; others]) catch e; e end
+            @test error isa ArgumentError && occursin(reason, error.msg) && occursin("7", error.msg)
+        end
+        @test_throws ArgumentError frf_matrix([coherence])
+        @test_throws ArgumentError frf_matrix(Dataset58[])
+        # No implicit conversion: different quantities are signaled
+        @test_logs (:warn, r"quantit") frf_matrix([frfs[1:5]; with(frfs[6]; ord_spec_dtype = 8)])
+
+        # Signs of the directions
+        z = [1. + 2im, -3. + 4im, 5. - 6im, 7im]
+        for (response, reference, factor) in ((3, 3, 1), (-3, 3, -1), (3, -3, -1), (-3, -3, 1), (0, 3, 1), (0, -3, -1), (3, 0, 1), (-3, 0, -1), (-5, 1, -1))
+            ds = frf((1, response), (2, reference); data = copy(z))
+            before = deepcopy(ds)
+            result = frf_matrix([ds])
+            @test result.H[1, 1, :] == z
+            @test (result.outputs, result.inputs) == ([(1, response)], [(2, reference)])
+            result = frf_matrix([ds]; normalize_sign = true)
+            @test result.H[1, 1, :] == factor .* z
+            @test (result.outputs, result.inputs) == ([(1, abs(response))], [(2, abs(reference))])
+            # The datasets are not modified
+            @test all(n -> getfield(ds, n) == getfield(before, n), fieldnames(Dataset58))
+        end
+        # Opposite directions are two channels, or the same one once normalized
+        opposite = [frf((1, 3), (2, 3)), frf((1, -3), (2, 3))]
+        @test frf_matrix(opposite).outputs == [(1, 3), (1, -3)]
+        @test_throws ArgumentError frf_matrix(opposite; normalize_sign = true)
+end
