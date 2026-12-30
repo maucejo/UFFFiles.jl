@@ -269,7 +269,7 @@ function parse_dataset2412(io)
         if fed in (11, 21, 22, 23, 24)  # Beam elements
             # Record 2 (beam info) - FORMAT(3I10)
             r2 = read_record(io)
-            beam_orient, cross_sec_fore, cross_sec_aft = @scanf(r2, "%10d%10d%10d", Int, Int, Int)[2:end]
+            beam_orient, cross_sec_fore, cross_sec_aft = @something read_fields(r2, (I10, I10, I10)) @scanf(r2, "%10d%10d%10d", Int, Int, Int)[2:end]
             push!(beam_info, [beam_orient, cross_sec_fore, cross_sec_aft])
         end
 
@@ -277,10 +277,11 @@ function parse_dataset2412(io)
         nodes_elt = Int[]
         while length(nodes_elt) < nnode
             r3 = read_record(io)
-            append_fields!(nodes_elt, r3, I10, min(8, nnode - length(nodes_elt))) && continue
+            nmax = min(8, nnode - length(nodes_elt))
+            (append_fields!(nodes_elt, r3, I10, nmax) || append_columns!(nodes_elt, r3, I10, nmax)) && continue
             nodes = @scanf(r3, "%10d%10d%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
             # The last line can have fewer than 8 nodes
-            append!(nodes_elt, nodes[1:min(8, nnode - length(nodes_elt))])
+            append!(nodes_elt, nodes[1:nmax])
         end
         push!(connectivity, nodes_elt)
     end

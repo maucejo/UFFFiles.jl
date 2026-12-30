@@ -71,7 +71,9 @@ function parse_dataset82(io)
     # Record 3 - FORMAT(8I10)
     line_nodes = Int[]
     while (line = rstrip(read_record(io))) |> !is_delimiter
-        append!(line_nodes, parse.(Int, split(line)))
+        append_fields!(line_nodes, line, I10, count_numbers(line)) ||
+            append_columns!(line_nodes, line, I10, cld(ncodeunits(line), 10)) ||
+            append!(line_nodes, parse.(Int, split(line)))
     end
 
     return Dataset82(

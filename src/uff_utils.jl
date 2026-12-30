@@ -35,7 +35,8 @@ Replaces the exponent letter `D` of Fortran by `E` in a record that only contain
 fortran_reals(line) = any(in((UInt8('D'), UInt8('d'))), codeunits(line)) ? replace(line, 'D' => 'E', 'd' => 'e') : line
 
 # Fast reading of the numbers of a line. It only handles the usual lines, where the numbers are separated by spaces and
-# not wider than their field. It gives up otherwise, and the parser of the dataset then reads the line with Scanf.
+# not wider than their field, or where they are all in the columns of their field. It gives up otherwise, and the parser of
+# the dataset then reads the line with Scanf.
 struct Field{T <: Union{Int, AbstractFloat}}
     width::Int
 end
@@ -49,25 +50,37 @@ const D25 = Field{Float64}(25)
 
 Reads one number per field, for example `read_fields(line, (I10, E13))`. Returns `nothing` if the line must be read with Scanf.
 """
-read_fields(line, fields::Tuple) = next_fields((), line, 1, fields...)
+function read_fields(line, fields::Tuple)
+    values = next_fields((), line, 1, next_number, fields...)
+    return isnothing(values) ? next_fields((), line, 1, next_column, fields...) : values
+end
 
 # Inlined to avoid the allocation of the intermediate tuples
-@inline next_fields(values, line, i) = values
-@inline function next_fields(values, line, i, field, others...)
-    number = next_number(line, i, field)
+@inline next_fields(values, line, i, next) = values
+@inline function next_fields(values, line, i, next::F, field, others...) where F
+    number = next(line, i, field)
     isnothing(number) && return nothing
-    return next_fields((values..., number[1]), line, number[2], others...)
+    return next_fields((values..., number[1]), line, number[2], next, others...)
 end
 
 """
     append_fields!(values, line, field, n) -> Bool
 
-Appends to `values` the first `n` numbers of a line. Returns `false`, without any change, if the line must be read with Scanf.
+Appends to `values` the first `n` numbers of a line, separated by spaces. Returns `false`, without any change, if they cannot be read.
 """
-function append_fields!(values, line, field, n)
+append_fields!(values, line, field, n) = append_numbers!(values, line, field, n, next_number)
+
+"""
+    append_columns!(values, line, field, n) -> Bool
+
+Same as `append_fields!`, for the numbers written in the first `n` columns of the format. They may not be separated by a space.
+"""
+append_columns!(values, line, field, n) = append_numbers!(values, line, field, n, next_column)
+
+function append_numbers!(values, line, field, n, next::F) where F
     count, i = length(values), 1
     for _ in 1:n
-        number = next_number(line, i, field)
+        number = next(line, i, field)
         if isnothing(number)
             resize!(values, count)
             return false
@@ -78,10 +91,11 @@ function append_fields!(values, line, field, n)
     return true
 end
 
+count_numbers(line) = count(i -> codeunit(line, i) != UInt8(' ') && (i == 1 || codeunit(line, i - 1) == UInt8(' ')), 1:ncodeunits(line))
+
 # Reads all the numbers of a line. `parse_field` reads those that `next_number` does not handle.
 function append_all_fields!(values::Vector{T}, line, parse_field) where T
-    n = count(i -> codeunit(line, i) != UInt8(' ') && (i == 1 || codeunit(line, i - 1) == UInt8(' ')), 1:ncodeunits(line))
-    append_fields!(values, line, Field{T}(typemax(Int)), n) || append!(values, parse_field.(T, split(line)))
+    append_fields!(values, line, Field{T}(typemax(Int)), count_numbers(line)) || append!(values, parse_field.(T, split(line)))
     return values
 end
 
@@ -98,6 +112,20 @@ function next_number(line, i, field::Field{T}) where T
     0 < i - first <= field.width || return nothing
     value = parse_number(T, line, first, i - 1)
     return isnothing(value) ? nothing : (value, i)
+end
+
+# Number written in the column that starts at the position `i`, and position of the next column
+function next_column(line, i, field::Field{T}) where T
+    first, last = i, min(i + field.width - 1, ncodeunits(line))
+    while first <= last && codeunit(line, first) == UInt8(' ')
+        first += 1
+    end
+    while first <= last && codeunit(line, last) == UInt8(' ')
+        last -= 1
+    end
+    first <= last || return nothing
+    value = parse_number(T, line, first, last)
+    return isnothing(value) ? nothing : (value, i + field.width)
 end
 
 function parse_number(::Type{Int}, line, first, last)

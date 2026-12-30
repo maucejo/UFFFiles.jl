@@ -1656,7 +1656,7 @@ end
 
         # The same values as Scanf, or nothing: the line is then read by Scanf
         for line in ("         1         2         3", "1 2 3", "+5 -3 007", "         1         2         3  \t", "1\t2 3",
-                     "1234567890         2         3", "  123456781234567890         3", "1 2", "", "1 2 x", "1 2.5 3", "1 2 0x1F", "1 é 3", "- 1 2")
+                     "1234567890         2         3", "1 2", "", "1 2 x", "1 2.5 3", "1 2 0x1F", "1 é 3", "- 1 2")
             values = read_fields(line, (I10, I10, I10))
             @test isnothing(values) || (3, values...) === (UFFFiles.@scanf(line, "%10d%10d%10d", Int, Int, Int))
         end
@@ -1668,7 +1668,7 @@ end
         @test read_fields("         1         2         3", (I10, I10, I10)) === (1, 2, 3)
         @test read_fields("        12  1.00000E+00", (I10, E13)) === (12, 1.)
         @test read_fields(SubString("x 12 -2.5D", 2, 9), (I10, E13)) === (12, -2.5)
-        @test isnothing(read_fields("  123456781234567890", (I10, I10)))
+        @test read_fields("  123456781234567890", (I10, I10)) === (12345678, 1234567890)
         values = [0.]
         @test append_fields!(values, " 1.0 2.0 3.0", E13, 2) && values == [0, 1, 2]
         @test !append_fields!(values, " 1.0 x", E13, 2) && values == [0, 1, 2]
@@ -1743,4 +1743,18 @@ end
 
         nodes = Dataset2411(nodes_ID = [1], node_coords = [1000. 2000. 0.])
         @test with_units(nodes, ds164) == [1. 2. 0.]*u.m && nodes.node_coords == [1000. 2000. 0.]
+end
+
+@testset "numbers that fill their field" begin
+        ds(number, lines...) = only(readuff(IOBuffer(join(("    -1", lpad(number, 6), lines..., "    -1", ""), "\n"))))
+        record(values...) = join(lpad.(values, 10))
+        big = 1234567890
+        elements = ds(2412, record(big, 115, big, 1, 7, 3), record(12345678, big, big), record(5, 21, 1, big, 7, 9), record(0, big, 1),
+            record(1, big, 3, 4, big, 6, 7, big), record(9))
+        @test elements.connectivity == [[12345678, big, big], [1, big, 3, 4, big, 6, 7, big, 9]]
+        @test elements.phys_property == [big, 1] && elements.mat_property == [1, big] && elements.beam_info == [[0, big, 1]]
+        @test ds(2411, record(1, big, 2, 3), "   1.0000000000000000D+00"^3).coord_system == [big]
+        @test ds(15, record(1, big, 2, 3) * "  1.00000E+00"^3).def_cs_num == [big]
+        @test ds(82, record(1, 11, 3), "", record(1, big, 0, 4, 5, 6, 7, big), record(12, big, 3)).line_nodes == [1, big, 0, 4, 5, 6, 7, big, 12, big, 3]
+        @test ds(18, record(1, 0, big, 8, 1), "CS", "  0.00000E+00"^6, "  0.00000E+00"^3).ref_cs_num == [big]
 end

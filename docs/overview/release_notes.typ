@@ -25,6 +25,8 @@
 
 - A dataset 15, 55 or 2411 without any node is read as an empty dataset, instead of throwing an error.
 
+- Fix the reading of the numbers of 10 digits that follow another number without any space, in datasets 15, 18, 82, 2411 and 2412. The digits were distributed wrongly between the numbers, without any error.
+
 = v1.3.0
 
 - `readuff(file; keep_unknown = true)` returns the datasets that are not supported as `RawDataset`, that `writeuff` writes without any change. By default, they are still skipped with a warning.
