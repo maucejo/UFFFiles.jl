@@ -944,3 +944,33 @@ end
             @test error isa ArgumentError && occursin("floating point", error.msg)
         end
 end
+
+# Connectivity: at most 8 nodes per line. Beam information: one entry per beam, not per element
+@testset "dataset2412 long connectivity and beams" begin
+        row(values) = join(lpad.(values, 10)) * "\n"
+        # (fe descriptor, number of nodes)
+        elements = [(118, 10), (21, 2), (116, 20), (115, 8), (94, 4), (24, 3), (21, 9), (117, 16)]
+        nodes = [100i .+ (1:n) for (i, (_, n)) in enumerate(elements)]
+        beams = [[i, 2i, 3i] for (i, (fe, _)) in enumerate(elements) if fe in (21, 24)]
+
+        content = "    -1\n  2412\n"
+        for (i, (fe, n)) in enumerate(elements)
+            content *= row((i, fe, 1, 1, 7, n))
+            fe in (21, 24) && (content *= row((i, 2i, 3i)))
+            content *= join(row(line) for line in Iterators.partition(nodes[i], 8))
+        end
+        content *= "    -1\n"
+
+        mktempdir() do dir
+            file = joinpath(dir, "elements.unv")
+            write(file, content)
+            ds = readuff(file)
+            @test length(ds) == 1
+            @test ds[1].elements_ID == eachindex(elements)
+            @test ds[1].connectivity == nodes
+            @test ds[1].beam_info == beams
+            @test connectivity_matrix(ds[1])[1, :] == [nodes[1]; fill(-1, 10)]
+            writeuff(file, ds)
+            @test read(file, String) == content
+        end
+end

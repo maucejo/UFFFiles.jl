@@ -46,6 +46,8 @@
 
 - `readuff` and `writeuff` accept any `AbstractString`.
 
+- Fix `Dataset2412`: the reading of the elements with more than 8 nodes, which threw an error, and the writing of the files that contain both beams and other elements.
+
 - Correct the fields listed in the docstrings of `Dataset15`, `Dataset18`, `Dataset58`, `Dataset151` and `Dataset2414`.
 
 - New documentation website, built with Calepin, and new logo.

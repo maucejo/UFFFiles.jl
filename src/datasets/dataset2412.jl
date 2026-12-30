@@ -256,7 +256,6 @@ function parse_dataset2412(io)
     connectivity = Vector{Int}[]
     beam_info = Vector{Int}[]
 
-    nodes_elt = Int[]
     while (r1 = rstrip(read_record(io))) |> !is_delimiter
         # Record 1 - (6I10)
         elt, fed, pprop, mprop, col, nnode = @scanf(r1, "%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int)[2:end]
@@ -273,26 +272,17 @@ function parse_dataset2412(io)
             r2 = read_record(io)
             beam_orient, cross_sec_fore, cross_sec_aft = @scanf(r2, "%10d%10d%10d", Int, Int, Int)[2:end]
             push!(beam_info, [beam_orient, cross_sec_fore, cross_sec_aft])
-
-            # Read Record 3 (connectivity) - FORMAT(8I10)
-            r3 = read_record(io)
-            nodes = @scanf(r3, "%10d%10d%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
-            push!(connectivity, [nodes[1:nnode]...])
-        else  # Non-beam elements - FORMAT (8I10)
-            # Record 2 (connectivity)
-            npe = 0
-            while npe < nnode
-                r2 = read_record(io)
-                nodes = @scanf(r2, "%10d%10d%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
-                # r2 = parse.(Int, split(block[i]))
-                append!(nodes_elt, [nodes[1:nnode]...])
-                npe += length(nodes[1:nnode])
-            end
-
-            push!(connectivity, copy(nodes_elt))
-            empty!(nodes_elt)
         end
 
+        # Record 2 (non-beam) or Record 3 (beam): connectivity - FORMAT(8I10)
+        nodes_elt = Int[]
+        while length(nodes_elt) < nnode
+            r3 = read_record(io)
+            nodes = @scanf(r3, "%10d%10d%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
+            # The last line can have fewer than 8 nodes
+            append!(nodes_elt, nodes[1:min(8, nnode - length(nodes_elt))])
+        end
+        push!(connectivity, nodes_elt)
     end
 
     return Dataset2412(
@@ -323,6 +313,10 @@ function write_dataset(io, dataset::Dataset2412)
     println(io, "    -1")
     println(io, "  2412")
 
+    # beam_info has one entry per beam element, or one per element
+    per_element = length(dataset.beam_info) == length(dataset.elements_ID)
+    nbeams = 0
+
     # Write element data
     for i in eachindex(dataset.elements_ID)
         # Record 1: FORMAT(6I10) - element info
@@ -339,10 +333,12 @@ function write_dataset(io, dataset::Dataset2412)
         # Check if beam element
         if dataset.fe_descriptor_id[i] in [11, 21, 22, 23, 24]
             # Record 2: FORMAT(3I10) - beam orientation and cross sections
+            nbeams += 1
+            beam = dataset.beam_info[per_element ? i : nbeams]
             beam_line = @sprintf("%10d%10d%10d",
-                dataset.beam_info[i][1],
-                dataset.beam_info[i][2],
-                dataset.beam_info[i][3]
+                beam[1],
+                beam[2],
+                beam[3]
             )
             println(io, beam_line)
         end
