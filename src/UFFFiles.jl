@@ -7,7 +7,7 @@ module UFFFiles
     # Exported Types
     # Types for UFF datasets -- see https://www.ceas3.uc.edu/sdrluff/all_files.php
     export Dataset15, Dataset18, Dataset55, Dataset58, Dataset82,
-           Dataset151, Dataset164, Dataset1858, Dataset2411, Dataset2412, Dataset2414, RawDataset
+           Dataset151, Dataset164, Dataset1858, Dataset2411, Dataset2412, Dataset2414, Dataset2420, RawDataset
 
     # Report of the conversion to SI units
     export ConversionReport
@@ -40,6 +40,7 @@ module UFFFiles
     include("datasets/dataset2411.jl")
     include("datasets/dataset2412.jl")
     include("datasets/dataset2414.jl")
+    include("datasets/dataset2420.jl")
     include("datasets/raw_dataset.jl")
     include("datasets/doc_datasets.jl")
     include("read_write_uff.jl")

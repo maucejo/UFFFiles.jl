@@ -183,7 +183,7 @@ has_unit(exponents::AbstractVector) = any(has_unit, exponents)
 Same as `data_exponents` for any dataset. Also verifies that the data can be modified.
 """
 conversion_exponents(::Union{Dataset82, Dataset151, Dataset1858, Dataset2412}) = (0, 0, 0), ""
-conversion_exponents(::Union{Dataset15, Dataset18, Dataset2411}) = (1, 0, 0), ""
+conversion_exponents(::Union{Dataset15, Dataset18, Dataset2411, Dataset2420}) = (1, 0, 0), ""
 conversion_exponents(::Dataset164) = (1, 1, 0), ""
 conversion_exponents(::Dataset2414) = nothing, "the conversion of this dataset is not implemented"
 conversion_exponents(::UFFDataset) = nothing, "this type of dataset is not supported"
@@ -261,6 +261,13 @@ apply_factors!(ds::Union{Dataset55, Dataset58}, factors) = ds.data .*= factors
 function apply_factors!(ds::Dataset18, factor)
     for vectors in (ds.cs_origin, ds.cs_x, ds.cs_xz), vector in vectors
         vector .*= factor
+    end
+end
+
+# Only the origin has a unit, the other rows are direction cosines
+function apply_factors!(ds::Dataset2420, factor)
+    for matrix in ds.cs_matrix
+        matrix[4, :] .*= factor
     end
 end
 

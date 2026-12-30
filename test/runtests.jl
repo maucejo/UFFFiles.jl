@@ -1069,7 +1069,7 @@ end
         # Spaces and line breaks of all kinds, characters that are not UTF-8, and binary data that contain the delimiter
         binary = [text("\n    -1\n    15\n"); 0x00:0xff; text("\n    -1\n")]
         unknown = [
-            "2420" => text("    -1\n  2420\n         1\nPart é \n  1.0E+00   \n\n abc\n    -1\n"),
+            "2467" => text("    -1\n  2467\n         1\nPart é \n  1.0E+00   \n\n abc\n    -1\n"),
             "9999" => text("    -1  \r\n  9999 more   \r\nabc\r\n    -1   \r\n"),
             "123" => [text("    -1\n   123\n"); 0xff; 0xfe; 0x00; text("\n    -1\n")],
             "77" => text("    -1\n    77\n    -1\n"),
@@ -1082,13 +1082,13 @@ end
             write(file, content)
 
             # By default, nothing changes
-            data = @test_logs (:warn, r"2420") (:warn, r"9999") (:warn, r"123") (:warn, r"151b") (:warn, r"77") readuff(file)
+            data = @test_logs (:warn, r"2467") (:warn, r"9999") (:warn, r"123") (:warn, r"151b") (:warn, r"77") readuff(file)
             @test dataset_type.(data) == [:Dataset15]
 
             data = @test_logs readuff(file; keep_unknown = true)
             @test dataset_type.(data) == [:RawDataset, :Dataset15, :RawDataset, :RawDataset, :RawDataset, :RawDataset]
-            @test [ds.number for ds in data if ds isa RawDataset] == ["2420", "9999", "123", "151b", "77"]
-            @test data[1].header == "  2420\n"
+            @test [ds.number for ds in data if ds isa RawDataset] == ["2467", "9999", "123", "151b", "77"]
+            @test data[1].header == "  2467\n"
             @test startswith(String(collect(data[1].content)), "         1\nPart é \n")
 
             # Each block is written to the byte
@@ -1110,16 +1110,16 @@ end
             @test read(copy) == blocks[1][1:end-1]
             writeuff(copy, [data; data])
             @test read(copy) == [blocks[1]; blocks[1][1:end-1]]
-            write(file, text("    -1\n  2420\nabc"))
+            write(file, text("    -1\n  2467\nabc"))
             data = @test_logs (:warn, r"delimiter") readuff(file; keep_unknown = true)
             writeuff(copy, data)
-            @test read(copy, String) == "    -1\n  2420\nabc\n    -1\n"
+            @test read(copy, String) == "    -1\n  2467\nabc\n    -1\n"
 
             # A dataset built by the user, and the other functions
-            raw = RawDataset("2420", "  2420\n", text("abc\n"))
+            raw = RawDataset("2467", "  2467\n", text("abc\n"))
             writeuff(copy, [raw])
-            @test read(copy, String) == "    -1\n  2420\nabc\n    -1\n"
-            @test occursin("2420", sprint(show, raw))
+            @test read(copy, String) == "    -1\n  2467\nabc\n    -1\n"
+            @test occursin("2467", sprint(show, raw))
             report = Base.CoreLogging.with_logger(() -> convert_to_si!([raw]), Base.CoreLogging.NullLogger())
             @test length(report.skipped) == 1
         end
@@ -1226,7 +1226,7 @@ Base.read(s::ForwardOnly, ::Type{UInt8}) = read(s.io, UInt8)
         fields_of(data) = [getfield(ds, n) for ds in data for n in fieldnames(typeof(ds))]
         same(a, b) = isequal(fields_of(a), fields_of(b))
         files = ["dataset15.unv", "dataset151_164_58_55.unv", "dataset58_case1_binary.unv", "unsupported_dataset.unv", "dataset58_case8_ascii.unv"]
-        unknown = Vector{UInt8}(codeunits("    -1\n  2420\nabc\n    -1\n"))
+        unknown = Vector{UInt8}(codeunits("    -1\n  2467\nabc\n    -1\n"))
         # Some files have no final line break
         bytes = [reduce(vcat, [read(joinpath(readpath, file)); UInt8('\n')] for file in files[[1, 2, 3, 5]]); unknown]
         expected = readuff(IOBuffer(bytes); keep_unknown = true)
@@ -1254,8 +1254,8 @@ Base.read(s::ForwardOnly, ::Type{UInt8}) = read(s.io, UInt8)
         @test length(select(58)) == length(select((58,))) == length(select("58")) == length(select(["58"])) == 3
         @test length(select("58b")) == 1
         @test isempty(@test_logs select(Int[]))
-        @test dataset_type.(@test_logs select([15, 2420]; keep_unknown = true)) == [:Dataset15, :RawDataset]
-        @test length(@test_logs (:warn, r"2420") select([15, 2420])) == 1
+        @test dataset_type.(@test_logs select([15, 2467]; keep_unknown = true)) == [:Dataset15, :RawDataset]
+        @test length(@test_logs (:warn, r"2467") select([15, 2467])) == 1
         @test length(readuff(joinpath(readpath, files[2]); datasets = [164])) == 1
         @test length(load(joinpath(readpath, files[2]); datasets = [164])) == 1
         # The other datasets are not parsed: their errors do not matter
@@ -1449,4 +1449,40 @@ end
         opposite = [frf((1, 3), (2, 3)), frf((1, -3), (2, 3))]
         @test frf_matrix(opposite).outputs == [(1, 3), (1, -3)]
         @test_throws ArgumentError frf_matrix(opposite; normalize_sign = true)
+end
+
+@testset "dataset2420" begin
+        matrices = [[1. 0. 0.; 0. 1. 0.; 0. 0. 1.; 0. 0. 0.], [0. 1. 0.; -1. 0. 0.; 0. 0. 1.; 10. -20. 1.2345678901234567e3]]
+        rows(matrix, letter) = join((join(lpad(replace(@sprintf("%.16E", x), 'E' => letter), 25) for x in row) * "\n" for row in eachrow(matrix)))
+        content(letter) = "    -1\n  2420\n         3\nPlate\n" *
+                          "         1         0         8\nGlobal\n" * rows(matrices[1], letter) *
+                          "         2         1         7\n\n" * rows(matrices[2], letter) * "    -1\n"
+        mktempdir() do dir
+            file, copy = joinpath(dir, "in.unv"), joinpath(dir, "out.unv")
+            for letter in ('D', 'E')
+                write(file, content(letter))
+                ds = only(readuff(file))
+                @test ds isa Dataset2420
+                @test (ds.part_UID, ds.part_name) == (3, "Plate")
+                @test (ds.cs_num, ds.cs_type, ds.color, ds.cs_name) == ([1, 2], [0, 1], [8, 7], ["Global", ""])
+                @test ds.cs_matrix == matrices
+                writeuff(copy, [ds])
+                @test read(copy, String) == content('e')
+            end
+            # Default dataset, damaged datasets
+            writeuff(copy, [Dataset2420()])
+            @test isempty(only(readuff(copy)).cs_num)
+            write(file, replace(content('E'), r" *\S+\n    -1\n$" => "\n    -1\n"))
+            @test_throws UFFParseError readuff(file)
+            write(file, content('E')[1:end-10])
+            @test_throws UFFParseError readuff(file)
+        end
+
+        # Only the origin has a unit
+        ds = Dataset2420(1, "", [1, 2], [0, 1], [8, 7], ["", ""], deepcopy(matrices))
+        report = convert_to_si!([ds], Dataset164(9, "Test", 2, 10., 5., 1., 273.15))
+        @test length(report.converted) == 1
+        @test ds.cs_matrix[1] == matrices[1]
+        @test ds.cs_matrix[2][1:3, :] == matrices[2][1:3, :]
+        @test ds.cs_matrix[2][4, :] ≈ matrices[2][4, :]/10
 end

@@ -6,7 +6,7 @@ A struct containing a UFF dataset that is not supported by the package. Its byte
 **Fields**
 - `type::Symbol`: Data set type
 - `name::String`: Data set name
-- `number::String`: Number of the dataset, for example "2420"
+- `number::String`: Number of the dataset, for example "2467"
 - `header::String`: Whole line that contains the number, with its line break
 - `content::Vector{UInt8}`: Bytes between the header and the last delimiter
 - `delimiters::Tuple{String, String}`: Lines that start and end the dataset, with their line breaks
