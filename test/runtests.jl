@@ -1291,3 +1291,55 @@ Base.read(s::ForwardOnly, ::Type{UInt8}) = read(s.io, UInt8)
             @test_throws ArgumentError eachuff(joinpath(dir, "file.txt"))
         end
 end
+
+@testset "validate" begin
+        fields_of(diagnostics) = [(d.level, d.field) for d in diagnostics]
+        function58(; fields...) = with(Dataset58(); ord_dtype = 4, num_pts = 3, abs_spacing_type = 1, abs_increment = 0.5,
+                                       abscissa = Float64[], data = [1., 2., 3.], fields...)
+
+        # Dataset 58
+        @test isempty(validate(function58()))
+        @test isempty(validate(function58(abs_spacing_type = 0, abs_increment = 0., abscissa = [0., 1., 3.])))
+        for (diagnostic, ds) in (
+            (:error, :num_pts) => function58(num_pts = 4),
+            (:error, :abs_increment) => function58(abs_increment = 0.),
+            (:error, :abs_increment) => function58(abs_increment = -1.),
+            (:error, :abs_increment) => function58(abs_increment = NaN),
+            (:error, :abs_spacing_type) => function58(abs_spacing_type = 2),
+            (:error, :abscissa) => function58(abs_spacing_type = 0, abscissa = [0., 1.]),
+            (:warning, :abscissa) => function58(abscissa = [0., 1., 2.]),
+            (:error, :ord_dtype) => function58(ord_dtype = 3),
+            (:error, :ord_dtype) => function58(ord_dtype = 6),
+            (:error, :ord_dtype) => function58(data = complex([1., 2., 3.])),
+            (:warning, :ord_dtype) => function58(ord_dtype = 2),
+            (:warning, :ord_dtype) => function58(data = Float32[1, 2, 3]))
+            @test fields_of(validate(ds)) == [diagnostic]
+            @test all(d -> !isempty(d.message), validate(ds))
+        end
+        # All the problems are returned
+        @test length(validate(function58(num_pts = 4, abs_increment = 0., ord_dtype = 6))) == 3
+        # A single point has no step
+        @test isempty(validate(function58(num_pts = 1, abs_increment = 0., data = [1.])))
+
+        # Nodes cited by the other datasets
+        nodes = Dataset2411([1, 2], [1, 1], [1, 1], [1, 1], [0. 0. 0.; 1. 0. 0.])
+        others = Dataset15([3], [1], [1], [1], [2. 0. 0.])
+        shape(ids) = with(Dataset55(); node_number = ids, data = zeros(1, length(ids)))
+        elements(ids) = Dataset2412([1], [94], [1], [1], [1], [length(ids)], [ids], Vector{Int}[])
+        valid = [nodes, others, shape([1, 3]), function58(resp_node = 2, ref_node = 0), Dataset82(1, 3, 1, "", [1, 0, 3]), elements([1, 2, 3])]
+        @test isempty(validate(valid))
+        for (field, ds) in (:node_number => shape([1, 7]), :resp_node => function58(resp_node = 7), :ref_node => function58(ref_node = 7),
+                            :line_nodes => Dataset82(1, 3, 1, "", [1, 0, 7]), :connectivity => elements([1, 7]))
+            diagnostic = only(validate([valid; ds]))
+            @test (diagnostic.index, diagnostic.level, diagnostic.field) == (7, :warning, field)
+            @test occursin("7", diagnostic.message)
+            # Without any node in the file, nothing can be verified
+            @test isempty(validate([ds]))
+        end
+        # The diagnostics of each dataset are included, with its position
+        @test [(d.index, d.field) for d in validate([nodes, function58(num_pts = 4)])] == [(2, :num_pts)]
+        # Vector of any type, other datasets
+        @test isempty(validate([function58()])) && isempty(validate(UFFFiles.UFFDataset[])) && isempty(validate(RawDataset()))
+        # A wide file is summarized
+        @test length(only(validate([nodes, shape(collect(1:1000))])).message) < 200
+end
