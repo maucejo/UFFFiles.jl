@@ -72,7 +72,7 @@ Converts a vector of Dataset55 objects into a matrix of data values and a vector
 
 **Note**
 - `dtype` and `xtype` depend on the dataset's `dtype` and `analysis_type` respectively.
-- It is assumed that all datasets in the input vector have the same number of data points and analysis type.
+- An `ArgumentError` is thrown if the datasets are not compatible: `analysis_type`, `dtype`, `node_number` and size of the data for Dataset55; `ord_dtype`, number of points, `abs_spacing_type` and abscissa for Dataset58.
 """
 function collect_to_mat(dataset)
     dtype = dataset_type.(dataset)
@@ -87,6 +87,13 @@ function collect_to_mat(dataset)
 end
 
 function dataset55_to_mat(dataset)
+    check_compatibility(dataset, (
+        "analysis_type" => ds -> ds.analysis_type,
+        "dtype" => ds -> ds.dtype,
+        "node_number" => ds -> ds.node_number,
+        "size of the data" => ds -> size(ds.data)
+    ))
+
     # Convert Dataset55 to Matrix
     ndatasets = length(dataset)
     ndata_per_dataset = length(dataset[1].data)
@@ -141,9 +148,18 @@ Converts a vector of Dataset58 objects into a matrix of data values and a vector
 
 **Note**
 - `dtype` and `xtype` depend on the dataset's `ord_dtype`.
-- It is assumed that all datasets in the input vector have the same number of data points and data type.
+- An `ArgumentError` is thrown if `ord_dtype`, the number of points, `abs_spacing_type` or the abscissa differ.
 """
 function dataset58_to_mat(dataset)
+    check_compatibility(dataset, (
+        "ord_dtype" => ds -> ds.ord_dtype,
+        "number of points" => ds -> length(ds.data),
+        "abs_spacing_type" => ds -> ds.abs_spacing_type
+    ))
+    for (i, ds) in enumerate(dataset)
+        same_abscissa(dataset[1], ds) || throw(ArgumentError("The datasets cannot be gathered: the abscissa of the dataset $i differs from that of the first one."))
+    end
+
     # Convert Dataset58 to Matrix
     ndatasets = length(dataset)
     nx = length(dataset[1].data)
@@ -173,4 +189,24 @@ function dataset58_to_mat(dataset)
     end
 
     return ndatasets == 1 ? vec(mat) : mat, x
+end
+
+function check_compatibility(dataset, fields)
+    for (name, value) in fields, (i, ds) in enumerate(dataset)
+        if value(ds) != value(dataset[1])
+            throw(ArgumentError("The datasets cannot be gathered: $name of the dataset $i differs from that of the first one."))
+        end
+    end
+end
+
+# The tolerance accounts for the rounding of the numbers in the files (six significant digits)
+function same_abscissa(ds1, ds2; rtol = 1e-5)
+    if ds1.abs_spacing_type == 0 && !(isempty(ds1.abscissa) && isempty(ds2.abscissa))
+        length(ds1.abscissa) == length(ds2.abscissa) || return false
+        atol = rtol*maximum(abs, ds1.abscissa)
+        return all(isapprox(x1, x2; atol) for (x1, x2) in zip(ds1.abscissa, ds2.abscissa))
+    end
+
+    return isapprox(ds1.abs_increment, ds2.abs_increment; rtol) &&
+           isapprox(ds1.abs_min, ds2.abs_min; rtol, atol = rtol*abs(ds1.abs_increment))
 end

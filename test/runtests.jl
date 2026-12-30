@@ -767,3 +767,37 @@ end
             @test data[1].conversion_length === bad
         end
 end
+
+@testset "collect_to_mat compatibility" begin
+        function58(; fields...) = with(Dataset58(); ord_dtype = 4, num_pts = 3, abs_spacing_type = 1, abs_min = 0.,
+                                       abs_increment = 0.5, data = [1., 2., 3.], fields...)
+        uneven(abscissa; fields...) = function58(; abs_spacing_type = 0, abs_increment = 0., abscissa, fields...)
+        mode(; fields...) = with(Dataset55(); analysis_type = 2, dtype = 2, r8 = (freq = 10.,), node_number = [1, 2],
+                                 data = [1. 2.; 3. 4.], fields...)
+
+        # Compatible datasets, up to the rounding of the file
+        @test size(collect_to_mat([function58(), function58(abs_increment = 0.5000001)])[1]) == (2, 3)
+        @test size(collect_to_mat([uneven([0., 1., 3.]), uneven([0., 1.0000001, 3.])])[1]) == (2, 3)
+        @test collect_to_mat([mode(), mode(r8 = (freq = 20.,))])[2] == [10., 20.]
+
+        for (reference, others) in (
+            function58() => (
+                "ord_dtype" => function58(ord_dtype = 6, data = complex([1., 2., 3.])),
+                "number of points" => function58(num_pts = 1, data = [1.]),
+                "abs_spacing_type" => uneven([0., 0.5, 1.]),
+                "abscissa" => function58(abs_increment = 0.6),
+                "abscissa" => function58(abs_min = 0.1)),
+            uneven([0., 1., 3.]) => ("abscissa" => uneven([0., 1.1, 3.]), "abscissa" => uneven([0., 1.])),
+            mode() => (
+                "analysis_type" => mode(analysis_type = 5),
+                "dtype" => mode(dtype = 5, data = complex([1. 2.; 3. 4.])),
+                "node_number" => mode(node_number = [1, 3]),
+                "size of the data" => mode(data = [1. 2.])))
+            for (field, other) in others
+                error = try collect_to_mat([reference, reference, other]) catch e; e end
+                @test error isa ArgumentError
+                # The message gives the field and the position of the dataset
+                @test error isa ArgumentError && occursin(field, error.msg) && occursin("3", error.msg)
+            end
+        end
+end

@@ -31,6 +31,8 @@
 
 - In `convert_to_si!`, the first `Dataset164` of a file now also applies to the datasets that precede it, the `Dataset164` given by the user is no longer modified, and any vector of datasets is accepted, for example a `Vector{Dataset58}`.
 
+- `collect_to_mat` throws an `ArgumentError` when the datasets are not compatible (abscissa, number of points, data type, nodes, analysis type). They were gathered with the abscissa of the first one.
+
 - Correct the fields listed in the docstrings of `Dataset15`, `Dataset18`, `Dataset58`, `Dataset151` and `Dataset2414`.
 
 - New documentation website, built with Calepin, and new logo.
