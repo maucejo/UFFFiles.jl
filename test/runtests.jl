@@ -1,5 +1,6 @@
 using UFFFiles
 using Test
+using Aqua
 using Glob
 using FileIO: load, save
 
@@ -10,6 +11,10 @@ readpath = "datasets"
 writepath = "written_datasets"
 
 # ToDo - write a test for each dataset type
+
+@testset "Aqua" begin
+        Aqua.test_all(UFFFiles)
+end
 
 # Dataset15
 @testset "dataset15" begin

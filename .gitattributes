@@ -1,0 +1,7 @@
+# Universal files can contain binary data (dataset 58b): Git must not convert their line endings.
+*.unv -text
+*.uff -text
+*.uf -text
+*.bunv -text
+*.ufb -text
+*.buf -text

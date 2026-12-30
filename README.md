@@ -8,7 +8,6 @@
 [![Generic badge](https://img.shields.io/badge/Version-1.2.2-cornflowerblue.svg)]()
 [![MIT License](https://img.shields.io/badge/License-MIT-forestgreen)](https://github.com/maucejo/UFFFiles.jl/blob/main/LICENSE)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
-[![DispatchDoctor](https://img.shields.io/badge/%F0%9F%A9%BA_tested_with-DispatchDoctor.jl-blue?labelColor=white)](https://github.com/MilesCranmer/DispatchDoctor.jl)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18504532.svg)](https://doi.org/10.5281/zenodo.18504532)
 
 A Julia package for reading and writing Universal File Format (UFF) files, commonly used in engineering applications.
