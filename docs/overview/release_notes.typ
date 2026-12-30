@@ -8,7 +8,7 @@
 
 #title()
 
-= Unreleased
+= v1.3.0
 
 - `readuff(file; keep_unknown = true)` returns the datasets that are not supported as `RawDataset`, that `writeuff` writes without any change. By default, they are still skipped with a warning.
 
