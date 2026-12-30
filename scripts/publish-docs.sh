@@ -11,8 +11,9 @@
 # Prérequis : git >= 2.5 (worktree), rsync.
 #
 # Usage :
-#   ./publish-docs.sh
-#   SOURCE=docs BRANCH=gh-pages REMOTE=origin ./publish-docs.sh
+#   just publish-docs             # construit le site, puis lance ce script
+#   ./scripts/publish-docs.sh     # publie le site déjà construit
+#   SOURCE=docs/_site BRANCH=gh-pages REMOTE=origin ./scripts/publish-docs.sh
 
 set -euo pipefail
 
@@ -20,8 +21,8 @@ set -euo pipefail
 
 REMOTE="${REMOTE:-origin}"
 BRANCH="${BRANCH:-gh-pages}"
-# Dossier ou fichier source à publier. Par défaut : le README à la racine.
-SOURCE="${SOURCE:-docs}"
+# Dossier ou fichier source à publier. Par défaut : le site construit par docs/build.sh.
+SOURCE="${SOURCE:-docs/_site}"
 WORKTREE_DIR="${WORKTREE_DIR:-.gh-pages-worktree}"
 COMMIT_MESSAGE="${COMMIT_MESSAGE:-docs: mise à jour de la documentation ($(date -u +%Y-%m-%dT%H:%M:%SZ))}"
 
@@ -33,7 +34,7 @@ if ! git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
 fi
 
 if [ ! -e "$SOURCE" ]; then
-  echo "Erreur : la source '$SOURCE' est introuvable." >&2
+  echo "Erreur : la source '$SOURCE' est introuvable. Construisez d'abord le site avec docs/build.sh." >&2
   exit 1
 fi
 
