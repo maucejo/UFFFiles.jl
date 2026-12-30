@@ -1,7 +1,7 @@
 module UFFFilesUnitfulExt
 
 using UFFFiles, Unitful
-using UFFFiles: abscissa_values, convertible_axes, data_exponents, unit_factor
+using UFFFiles: COHERENCES, abscissa_values, convertible_axes, data_exponents, unit_factor
 using Unitful: NoUnits, Hz, N, Pa, kg, m, rad, rpm, s
 
 # SI unit of a specific data type of dataset 58, or `nothing` if the specification does not give it.
@@ -48,7 +48,7 @@ function UFFFiles.with_units(ds::Dataset58, ds164::Union{Dataset164, Nothing} = 
 end
 
 function data_unit(ds)
-    ds.func_type in (6, 21, 26) && return (0, 0, 0), NoUnits # Coherences
+    ds.func_type in COHERENCES && return (0, 0, 0), NoUnits
     ds.func_type in (0, 1, 2, 4, 5, 12) || unknown_unit("the specification does not give the unit of the function type $(ds.func_type)")
 
     num = si_unit(ds.ord_spec_dtype, abs(ds.resp_dir) in 4:6)

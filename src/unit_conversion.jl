@@ -333,6 +333,9 @@ function unit_exponents(spec_dtype, is_rotation, general = nothing)
     return nothing
 end
 
+# Coherence, partial coherence and multiple coherence: no unit, whatever the specific data types
+const COHERENCES = (6, 21, 26)
+
 # The factors of dataset 164 divide the values
 unit_factor((len, force, _), L, F) = 1/(float(L)^len * float(F)^force)
 
@@ -342,6 +345,8 @@ unit_factor((len, force, _), L, F) = 1/(float(L)^len * float(F)^force)
 Returns the exponents `(length, force, temperature)` of the unit of the data of a Dataset55 or a Dataset58 and an empty string, or `nothing` and the reason why the data cannot be converted. For a Dataset55, there is one tuple of exponents per row of the data.
 """
 function data_exponents(ds::Dataset58)
+    ds.func_type in COHERENCES && return (0, 0, 0), ""
+
     # A direction of 4, 5 or 6 is a rotation, whatever its sign
     num = unit_exponents(ds.ord_spec_dtype, abs(ds.resp_dir) in 4:6, (ds.ord_len_unit_exp, ds.ord_force_unit_exp, ds.ord_temp_unit_exp))
     denom = unit_exponents(ds.ord_denom_spec_dtype, abs(ds.ref_dir) in 4:6, (ds.ord_denom_len_unit_exp, ds.ord_denom_force_unit_exp, ds.ord_denom_temp_unit_exp))

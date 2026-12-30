@@ -618,7 +618,7 @@ end
         @test factor(with(spectrum; func_type = 2)) ≈ 1/L^2
         @test factor(with(spectrum; func_type = 9)) ≈ 1/L^2
         for func_type in setdiff(0:27, (2, 9))
-            @test factor(with(spectrum; func_type)) ≈ 1/L
+            @test factor(with(spectrum; func_type)) ≈ (func_type in (6, 21, 26) ? 1 : 1/L) # The coherences have no unit
         end
         # General: the exponents are those of the function itself, the square is already included
         @test factor(with(general; func_type = 9, ord_len_unit_exp = 2)) ≈ 1/L^2
@@ -1757,4 +1757,14 @@ end
         @test ds(15, record(1, big, 2, 3) * "  1.00000E+00"^3).def_cs_num == [big]
         @test ds(82, record(1, 11, 3), "", record(1, big, 0, 4, 5, 6, 7, big), record(12, big, 3)).line_nodes == [1, big, 0, 4, 5, 6, 7, big, 12, big, 3]
         @test ds(18, record(1, 0, big, 8, 1), "CS", "  0.00000E+00"^6, "  0.00000E+00"^3).ref_cs_num == [big]
+end
+
+@testset "convert_to_si coherence" begin
+        ds164 = Dataset164(conversion_length = 10., conversion_force = 5.)
+        for func_type in (6, 21, 26), spec in (0, 1, 12) # Coherence, partial and multiple coherences
+            ds = Dataset58(func_type = func_type, resp_dir = 1, ref_dir = 1, ord_spec_dtype = spec, ord_len_unit_exp = 1, ord_denom_spec_dtype = 13,
+                abs_spec_dtype = 18, data = [1., 0.5])
+            report = convert_to_si!([ds], deepcopy(ds164))
+            @test ds.data == [1, 0.5] && isempty(report.converted) && isempty(report.skipped) && length(report.already_si) == 1
+        end
 end
