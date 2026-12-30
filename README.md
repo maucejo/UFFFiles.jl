@@ -47,6 +47,8 @@ writeuff("path/to/save/file.uff", data)
 
 - Convert a series of similar datasets to a matrix (for datasets 55 or 58) `collect_to_mat(data)`
 
+- Gather frequency response functions in an array (outputs × inputs × frequencies) `frf_matrix(data)`
+
 ## Supported formats
 
 Currently, `UFFFiles.jl` supports reading and writing UFF files with the following blocks:
@@ -62,6 +64,7 @@ Currently, `UFFFiles.jl` supports reading and writing UFF files with the followi
 - Dataset 2411
 - Dataset 2412
 - Dataset 2414
+- Dataset 2420
 
 ## Contributing
 

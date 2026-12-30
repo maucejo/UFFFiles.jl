@@ -130,3 +130,6 @@ title = "Datasets"
 
   [[sidebar.section.item]]
   target = "datasets/dataset2414.typ"
+
+  [[sidebar.section.item]]
+  target = "datasets/dataset2420.typ"

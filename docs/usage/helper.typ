@@ -79,7 +79,7 @@ After the conversion, the length and force factors of each `Dataset164` of `data
 
 A `Dataset58` whose abscissa or z-axis value has a unit of length or force is _replaced_ in `data` by a converted copy, since these numbers cannot be modified in place. The original dataset is not modified: use `data[i]` after the conversion, not a variable defined before. For the same reason, convert a part of a vector with `view(data, 1:2)`, not with the copy `data[1:2]`.
 
-The temperatures, the modal masses and the `Dataset2414` are not converted. The labels of the axes are not modified.
+The temperatures and the modal masses are not converted, nor the data whose unit is not given by the specification, such as the heat flux or the stress resultants of a `Dataset2414`. The labels of the axes are not modified.
 
 `convert_to_si!.(data, Ref(ds164))` converts each dataset separately. The abscissa and the z-axis value are then not converted, and a `Dataset164` of `data` is not modified and its factors overwrite those of `ds164`.
 
@@ -143,6 +143,61 @@ Converts a vector of Dataset55 objects into a matrix of data values and a vector
 
 - `dtype` and `xtype` depend on the dataset's `dtype` and `analysis_type` respectively.
 - An `ArgumentError` is thrown if the datasets are not compatible: `analysis_type`, `dtype`, `node_number` and size of the data for Dataset55; `ord_dtype`, number of points, `abs_spacing_type` and abscissa for Dataset58.
+
+]
+// api:end
+
+= Gather frequency response functions <frf>
+
+`frf_matrix` selects the frequency response functions of a file and sorts them by output and input:
+
+```julia
+data = readuff("path/to/your/file.uff")
+convert_to_si!(data) # if necessary, the units are not converted by frf_matrix
+
+(; H, freq, outputs, inputs) = frf_matrix(data)
+
+H[2, 1, :]   # response at outputs[2] to an excitation at inputs[1]
+outputs[2]   # (node, direction)
+```
+
+By default, the functions are those of the file, even if a sensor or a force is oriented in a negative direction. With `normalize_sign = true`, they are all expressed in the positive directions:
+
+#table(
+  columns: 3,
+  table.header([Response], [Reference], [Factor]),
+  [+Z (`3`)], [+Z (`3`)], [+1],
+  [−Z (`-3`)], [+Z (`3`)], [−1],
+  [+Z (`3`)], [−Z (`-3`)], [−1],
+  [−Z (`-3`)], [−Z (`-3`)], [+1],
+)
+
+// api:begin docs frf_matrix
+#api("Function", tone: "purple", [== `frf_matrix` <frf_matrix>])[
+```julia
+frf_matrix(datasets; normalize_sign = false)
+```
+
+Gathers the frequency response functions of a vector of datasets in a three-dimensional array.
+
+*Input*
+
+- `datasets`: A vector of datasets. Only the `Dataset58` whose function type is 4 (Frequency Response Function) are used.
+- `normalize_sign::Bool`: If `true`, the functions measured in a negative direction are expressed in the positive one: they are multiplied by the product of the signs of the response and reference directions, and the directions returned are positive. A direction of 0 (scalar) counts as positive. The datasets are not modified.
+
+*Output*
+
+A named tuple `(; H, freq, outputs, inputs)`:
+
+- `H`: Array of size `(number of outputs, number of inputs, number of frequencies)`
+- `freq`: Vector of frequencies
+- `outputs`, `inputs`: Vectors of `(node, direction)` of the responses and of the references, sorted by node, then by axis (absolute value of the direction), the positive direction first
+
+*Notes*
+
+- An `ArgumentError` is thrown if the abscissas differ, or if a pair of output and input appears several times.
+- If a pair is missing, the corresponding values of `H` are `NaN`, with a warning.
+- The units are not converted: call `convert_to_si!` before if necessary.
 
 ]
 // api:end

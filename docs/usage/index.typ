@@ -125,7 +125,7 @@ A struct containing a UFF dataset that is not supported by the package. Its byte
 #fields(
   ([`type`], [`Symbol`], [Data set type]),
   ([`name`], [`String`], [Data set name]),
-  ([`number`], [`String`], [Number of the dataset, for example "2420"]),
+  ([`number`], [`String`], [Number of the dataset, for example "2467"]),
   ([`header`], [`String`], [Whole line that contains the number, with its line break]),
   ([`content`], [`Vector{UInt8}`], [Bytes between the header and the last delimiter]),
   ([`delimiters`], [`Tuple{String, String}`], [Lines that start and end the dataset, with their line breaks]),
@@ -158,6 +158,20 @@ The error thrown when a dataset cannot be read.
 
 ]
 // api:end
+
+= Create a dataset <create>
+
+Give the fields by name. The other ones keep their default value:
+
+```julia
+H = Dataset58(
+    func_type = 4, resp_node = 12, resp_dir = 3, ref_node = 1, ref_dir = 3,
+    ord_dtype = 6, num_pts = length(values), abs_spacing_type = 1, abs_increment = 0.5,
+    abs_spec_dtype = 18, ord_spec_dtype = 12, ord_denom_spec_dtype = 13,
+    data = values,
+)
+validate(H) # check the consistency before writing
+```
 
 = Write a file <write>
 
