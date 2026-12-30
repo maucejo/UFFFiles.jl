@@ -8,7 +8,7 @@
 
 #title()
 
-= Unreleased
+= v1.2.3
 
 - Fix the reading of `Dataset2414` for static non-linear analyses, whose analysis type is 9.
 

@@ -10,7 +10,7 @@
 #calepin.setup(fenced-chunks: false)
 
 // api:begin version
-#let version = "1.2.2"
+#let version = "1.2.3"
 // api:end
 
 #el("section", class: "uf-hero")[
