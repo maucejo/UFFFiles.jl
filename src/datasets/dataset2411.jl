@@ -66,8 +66,9 @@ function parse_dataset2411(io)
         push!(color, col)
 
         # Record 2: 1P3D25.16
-        r2 = readline(io)
-        x, y, z = @scanf(r2, "%25e%25e%25e", Float64, Float64, Float64)[2:end]
+        r2 = fortran_reals(readline(io))
+        nfields, x, y, z = @scanf(r2, "%25e%25e%25e", Float64, Float64, Float64)
+        check_field_count(nfields, 3, r2)
         push!(node_coords, [x, y, z])
     end
 

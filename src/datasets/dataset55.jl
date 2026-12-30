@@ -444,7 +444,7 @@ function parse_dataset55(io)
      r7_raw = @scanf(r7, "%10d%10d%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
 
      # Record 8 - Format (6E13.5)
-     r8 = readline(io)
+     r8 = fortran_reals(readline(io))
      r8_raw = @scanf(r8, "%13e%13e%13e%13e%13e%13e", Float64, Float64, Float64, Float64, Float64, Float64)[2:end]
 
      # Record 9 and 10
@@ -462,7 +462,7 @@ function parse_dataset55(io)
           push!(node_number, parse(Int, strip(r9)))
 
           # Record 10 - Format (6E13.5)
-          record10 = readline(io)
+          record10 = fortran_reals(readline(io))
           nv = 0
           while nv < ndv
                r10 = @scanf(record10, "%13e%13e%13e%13e%13e%13e", Float64, Float64, Float64, Float64, Float64, Float64)[2:end]

@@ -3,6 +3,7 @@ using Test
 using Aqua
 using Glob
 using FileIO: load, save
+using Printf
 
 cd(@__DIR__)
 @show(pwd())
@@ -461,6 +462,70 @@ end
                 ds1 = load(output)
                 @test ds1[1].node_ID == ds[1].node_ID
                 @test ds1[1].node_coords ≈ ds[1].node_coords
+            end
+        end
+end
+
+# Real numbers with the exponent letter D of Fortran
+@testset "Fortran D exponents" begin
+        fields_of(ds) = [getfield(ds, n) for n in fieldnames(typeof(ds))]
+        to_fortran(str) = replace(str, r"(\d\.\d+)[Ee]([+-]\d\d)" => s"\1D\2")
+
+        # Values of the specification: 1P3D25.16
+        coords = [1.5 0.25 3.0; -1.2345678901234567e3 6.02e23 -7.5e-12]
+        mktempdir() do dir
+            for letter in ('E', 'D', 'e', 'd')
+                file = joinpath(dir, "nodes.unv")
+                records = map(1:2) do i
+                    reals = [lpad(replace(@sprintf("%.16E", x), 'E' => letter), 25) for x in coords[i, :]]
+                    lpad(i, 10) * "         1         1        11\n" * join(reals) * "\n"
+                end
+                write(file, "    -1\n  2411\n" * join(records) * "    -1\n")
+                @test readuff(file)[1].node_coords == coords
+            end
+        end
+
+        # Every dataset with real numbers gives the same result with both letters
+        names = ["dataset15", "dataset18", "dataset55", "dataset164", "dataset1858", "dataset2411",
+                 "dataset2414_node", "dataset2414_elt", "dataset2414_node_elt",
+                 ("dataset58_case$(i)_ascii" for i in 1:8)...]
+        mktempdir() do dir
+            for name in names
+                source = read(joinpath(readpath, name * ".unv"), String)
+                fortran = to_fortran(source)
+                @test fortran != source || name == "dataset164" # Already written with D
+                file = joinpath(dir, name * ".unv")
+                write(file, fortran)
+                expected = readuff(joinpath(readpath, name * ".unv"))
+                @test isequal(fields_of.(readuff(file)), fields_of.(expected))
+            end
+
+            # Dataset 58b: only the ASCII header contains formatted numbers
+            name = "dataset58_case1_binary.unv"
+            bytes = read(joinpath(readpath, name))
+            ends = findall(==(UInt8('\n')), bytes)
+            header = String(bytes[1:ends[13]])
+            @test to_fortran(header) != header
+            file = joinpath(dir, name)
+            write(file, [codeunits(to_fortran(header)); bytes[ends[13]+1:end]])
+            @test isequal(fields_of.(readuff(file)), fields_of.(readuff(joinpath(readpath, name))))
+        end
+end
+
+@testset "incomplete coordinates" begin
+        # A missing or unreadable coordinate must not be replaced by zero
+        blocks = (
+            "  2411\n         1         1         1        11\n   1.5000000000000000E+00   2.5000000000000000E-01\n",
+            "  2411\n         1         1         1        11\n   1.5000000000000000E+00              abcdefghijk   2.5000000000000000E-01\n",
+            "    15\n         1         1         1        11  1.50000E+00  2.50000E-01\n",
+            "    18\n         1         0         0         8         1\nCS\n  1.00000E+00  1.00000E+00  1.00000E+00  1.00000E+00  1.00000E+00\n  1.00000E+00  1.00000E+00  1.00000E+00\n",
+            "    18\n         1         0         0         8         1\nCS\n  1.00000E+00  1.00000E+00  1.00000E+00  1.00000E+00  1.00000E+00  1.00000E+00\n  1.00000E+00  1.00000E+00\n",
+        )
+        mktempdir() do dir
+            for block in blocks
+                file = joinpath(dir, "nodes.unv")
+                write(file, "    -1\n" * block * "    -1\n")
+                @test_throws ArgumentError readuff(file)
             end
         end
 end

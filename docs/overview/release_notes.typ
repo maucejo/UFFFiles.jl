@@ -12,6 +12,10 @@
 
 - Fix the reading of `Dataset2414` for static non-linear analyses, whose analysis type is 9.
 
+- Read the real numbers written with the exponent letter `D` of Fortran in every dataset. The exponent was silently ignored, along with the numbers that followed it on the line, in datasets 15, 18, 55, 1858 and 2411, and in the header of datasets 58b. The other datasets threw an error.
+
+- Throw an error when a coordinate is missing or unreadable in datasets 15, 18 and 2411, instead of replacing it by zero.
+
 - Correct the fields listed in the docstrings of `Dataset15`, `Dataset18`, `Dataset58`, `Dataset151` and `Dataset2414`.
 
 - New documentation website, built with Calepin, and new logo.

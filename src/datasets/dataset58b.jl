@@ -128,7 +128,7 @@ function parse_dataset58b(io)
     reference_entity = strip(reference_entity)
 
     # Record 7
-    r7 = readline(io)
+    r7 = fortran_reals(readline(io))
     ord_dtype, num_pts, abs_spacing_type, abs_min, abs_increment, zval = @scanf(r7, "%10i%10i%10i%13e%13e%13e", Int, Int, Int, Float64, Float64, Float64)[2:end]
 
     # Record 8

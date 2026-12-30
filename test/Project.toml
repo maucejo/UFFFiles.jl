@@ -2,5 +2,6 @@
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
 FileIO = "5789e2e9-d7fb-5bc7-8068-2c6fae9b9549"
 Glob = "c27321d9-0574-5035-807b-f59d2c89b15c"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 Scanf = "6ef1bc8b-493b-44e1-8d40-549aa65c4b41"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"

@@ -95,10 +95,14 @@ function parse_dataset18(io)
 
         # Record 3 - FORMAT(1P6E13.5)
         # Fields 1-6
-        cs_orig1, cs_orig2, cs_orig3, cs_x1, cs_x2, cs_x3 = @scanf(readline(io), "%13e%13e%13e%13e%13e%13e", Float64, Float64, Float64, Float64, Float64, Float64)[2:end]
+        r3 = fortran_reals(readline(io))
+        nfields, cs_orig1, cs_orig2, cs_orig3, cs_x1, cs_x2, cs_x3 = @scanf(r3, "%13e%13e%13e%13e%13e%13e", Float64, Float64, Float64, Float64, Float64, Float64)
+        check_field_count(nfields, 6, r3)
 
         # Fields 7-9
-        cs_xz1, cs_xz2, cs_xz3 = @scanf(readline(io), "%13e%13e%13e", Float64, Float64, Float64)[2:end]
+        r3 = fortran_reals(readline(io))
+        nfields, cs_xz1, cs_xz2, cs_xz3 = @scanf(r3, "%13e%13e%13e", Float64, Float64, Float64)
+        check_field_count(nfields, 3, r3)
 
         push!(cs_origin, [cs_orig1, cs_orig2, cs_orig3])
         push!(cs_x, [cs_x1, cs_x2, cs_x3])

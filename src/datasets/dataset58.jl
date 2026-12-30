@@ -724,7 +724,7 @@ function parse_dataset58(io)
     reference_entity = strip(reference_entity)
 
     # Record 7
-    r7 = readline(io)
+    r7 = fortran_reals(readline(io))
     ord_dtype, num_pts, abs_spacing_type, abs_min, abs_increment, zval = @scanf(r7, "%10i%10i%10i%13e%13e%13e", Int, Int, Int, Float64, Float64, Float64)[2:end]
 
     # Record 8
@@ -762,7 +762,7 @@ function parse_dataset58(io)
         n = 6     # numbers per line
         fw = 13   # field width
         for i in 1:n:num_pts
-            r12 = readline(io)
+            r12 = fortran_reals(readline(io))
             for j in 1:n
                 i + j - 1 > num_pts && break  # break if num_pts exceeded
                 _data[i+j-1] = parse(Float32, r12[(j-1)*fw+1:j*fw])
@@ -777,7 +777,7 @@ function parse_dataset58(io)
         n = 6     # numbers per line
         fw = 13   # field width
         for i in 1:n:2num_pts
-            r12 = readline(io)
+            r12 = fortran_reals(readline(io))
             for j in 1:n
                 i + j - 1 > 2num_pts && break  # break if num_pts exceeded
                 _data[i+j-1] = parse(Float32, r12[(j-1)*fw+1:j*fw])
@@ -793,7 +793,7 @@ function parse_dataset58(io)
         n = 6     # numbers per line
         fw = 13   # field width
         for i in 1:n:2num_pts
-            r12 = readline(io)
+            r12 = fortran_reals(readline(io))
             for j in 1:n
                 i + j - 1 > 2num_pts && break  # break if num_pts exceeded
                 _data[i+j-1] = parse(Float32, r12[(j-1)*fw+1:j*fw])
@@ -808,7 +808,7 @@ function parse_dataset58(io)
         n = 6     # numbers per line
         fw = 13   # field width
         for i in 1:n:3num_pts
-            r12 = readline(io)
+            r12 = fortran_reals(readline(io))
             for j in 1:n
                 i + j - 1 > 3num_pts && break  # break if num_pts exceeded
                 _data[i+j-1] = parse(Float32, r12[(j-1)*fw+1:j*fw])
@@ -824,7 +824,7 @@ function parse_dataset58(io)
         n = 4     # numbers per line
         fw = 20   # field width
         for i in 1:n:num_pts
-            r12 = readline(io)
+            r12 = fortran_reals(readline(io))
             for j in 1:n
                 i + j - 1 > num_pts && break  # break if num_pts exceeded
                 _data[i+j-1] = parse(Float64, r12[(j-1)*fw+1:j*fw])
@@ -839,7 +839,7 @@ function parse_dataset58(io)
         data = Vector{Float64}(undef, num_pts)
         n = 4           # numbers per line
         for i in 1:2:num_pts
-            r12 = readline(io)
+            r12 = fortran_reals(readline(io))
             abscissa[i] = parse(Float32, r12[1:13])
             data[i] = parse(Float64, r12[14:33])
             i + 1 > num_pts && break  # break if num_pts exceeded
@@ -853,7 +853,7 @@ function parse_dataset58(io)
         n = 4     # numbers per line
         fw = 20   # field width
         for i in 1:n:2num_pts
-            r12 = readline(io)
+            r12 = fortran_reals(readline(io))
             for j in 1:n
                 i + j - 1 > 2num_pts && break  # break if num_pts exceeded
                 _data[i+j-1] = parse(Float64, r12[(j-1)*fw+1:j*fw])
@@ -867,7 +867,7 @@ function parse_dataset58(io)
         abscissa = Vector{Float32}(undef, num_pts)
         data = Vector{ComplexF64}(undef, num_pts)
         for i in 1:num_pts
-            r12 = readline(io)
+            r12 = fortran_reals(readline(io))
             abscissa[i] = parse(Float32, r12[1:13])
             tmpreal = parse(Float64, r12[14:33])
             tmpimag = parse(Float64, r12[34:53])

@@ -75,12 +75,10 @@ function parse_dataset164(io)
     description = strip(description)
 
     # Record 2: FORMAT(3D25.17)
-    r2 = readline(io)
-    r2 = replace(r2, 'D' => 'E')
+    r2 = fortran_reals(readline(io))
     conversion_length, conversion_force, conversion_temperature = @scanf(r2, "%25e%25e%25e", Float64, Float64, Float64)[2:end]
 
-    r3 = readline(io)
-    r3 = replace(r3, 'D' => 'E')
+    r3 = fortran_reals(readline(io))
     conversion_temperature_offset = @scanf(r3, "%25e", Float64)[2]
 
     # Read trailing "    -1"

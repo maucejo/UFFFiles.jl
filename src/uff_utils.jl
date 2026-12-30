@@ -21,6 +21,34 @@ function extend_line(line)
     return line
 end
 
+"""
+    fortran_reals(line) -> String
+
+Replaces the exponent letter `D` of Fortran by `E` in a record that only contains numbers, since Julia and Scanf do not read it.
+
+**Input**
+- `line`: The record to be converted.
+
+**Output**
+- The record, whose numbers can be parsed.
+"""
+fortran_reals(line) = replace(line, 'D' => 'E', 'd' => 'e')
+
+"""
+    check_field_count(count, expected, record)
+
+Throws an error if a record has fewer readable fields than expected. Otherwise, Scanf replaces the missing ones by zero.
+
+**Inputs**
+- `count`: The number of fields read by `@scanf`.
+- `expected`: The number of fields of the record.
+- `record`: The record, for the error message.
+"""
+function check_field_count(count, expected, record)
+    count >= expected && return nothing
+    throw(ArgumentError("Only $(max(count, 0)) of the $expected fields could be read in the record \"$record\"."))
+end
+
 ## Macro
 """
     @show_struct struct StructName

@@ -198,11 +198,11 @@ function parse_dataset1858(io)
     Int, Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
 
     # Record 3 - FORMAT (1P5E15.7)
-    r3 = readline(io)
+    r3 = fortran_reals(readline(io))
     z_rpm_value, z_time_value, z_order_value, num_samples = @scanf(r3, "%15e%15e%15e%15e", Float64, Float64, Float64, Int)[2:end]
 
     # Record 4 - FORMAT (1P5E15.7)
-    r4 = readline(io)
+    r4 = fortran_reals(readline(io))
     uv1, uv2, uv3, uv4, exp_window_damping = @scanf(r4, "%15e%15e%15e%15e%15e", Float64, Float64, Float64, Float64, Float64)[2:end]
 
     # Record 5 Unused

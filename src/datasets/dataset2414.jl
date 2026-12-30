@@ -770,8 +770,8 @@ function parse_dataset2414(io)
 
     # Record 12-13 fields - FORMAT (6E13.5)
     real_analysis_type_raw = Float64[]
-    r12 = readline(io)
-    r13 = readline(io)
+    r12 = fortran_reals(readline(io))
+    r13 = fortran_reals(readline(io))
 
     append!(real_analysis_type_raw, parse.(Float64, split(strip(r12))))
     append!(real_analysis_type_raw, parse.(Float64, split(strip(r13))))
@@ -817,7 +817,7 @@ function parse_dataset2414(io)
         # Record 15
         r15_data = data_type[]
         while length(r15_data) < total_vals
-            r15 = readline(io)
+            r15 = fortran_reals(readline(io))
             append!(r15_data, parse_value2414.(data_type, split(strip(r15))))
         end
 
