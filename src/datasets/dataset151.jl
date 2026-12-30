@@ -33,7 +33,7 @@ A struct containing UFF Dataset 151 (Header) data.
     datetime_written::String        # Record 7 - fields 1 and 2
 
     Dataset151(
-        model_name = "",
+        model_name,
         description = "",
         application = "",
         datetime_created = "",

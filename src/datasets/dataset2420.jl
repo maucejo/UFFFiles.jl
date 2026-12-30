@@ -27,7 +27,7 @@ A struct containing UFF Dataset 2420 (Coordinate systems) data.
     cs_matrix::Vector{Matrix{Float64}}  # Records 5 to 8 - fields 1 to 3
 
     Dataset2420(
-        part_UID = 1,
+        part_UID,
         part_name = "",
         cs_num = Int[],
         cs_type = Int[],

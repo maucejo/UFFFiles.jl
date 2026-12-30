@@ -23,7 +23,7 @@ A struct containing UFF Dataset 2411 (Nodes - Double precision) data.
     node_coords::Matrix{Float64}    # Record 2 - fields 1 to 3
 
     Dataset2411(
-        nodes_ID = Int[],
+        nodes_ID,
         coord_system = Int[],
         disp_coord_system = Int[],
         color = Int[],

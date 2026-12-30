@@ -29,7 +29,7 @@ A struct containing UFF Dataset 2412 (Elements) data.
     beam_info::Vector{Vector{Int}}      # Record 2 - beam elements info
 
     Dataset2412(
-        elements_ID = Int[],
+        elements_ID,
         fe_descriptor_id = Int[],
         phys_property = Int[],
         mat_property = Int[],

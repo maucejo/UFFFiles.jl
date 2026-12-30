@@ -27,7 +27,7 @@ A struct containing UFF Dataset 164 (Units) data.
     conversion_temperature_offset::Float64  # Record 2 - fields  4
 
     Dataset164(
-        units = 1,
+        units,
         description = "SI",
         temperature_mode = 2,
         conversion_length = 1.,

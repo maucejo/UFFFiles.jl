@@ -23,7 +23,7 @@ A struct containing UFF Dataset 82 (Tracelines) data.
     line_nodes::Vector{Int}          # Record 3 - field 1
 
     Dataset82(
-        line_number = 0,
+        line_number,
         num_nodes = 0,
         color = 0,
         id_line = "",

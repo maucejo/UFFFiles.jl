@@ -23,7 +23,7 @@ A struct containing UFF Dataset 15 (Nodes) data.
     node_coords::Matrix{Float64}     # Record 1 - fields 5 to 7
 
     Dataset15(
-        node_ID = Int[],
+        node_ID,
         def_cs_num = Int[],
         disp_cs_num = Int[],
         color = Int[],

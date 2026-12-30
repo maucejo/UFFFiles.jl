@@ -21,7 +21,7 @@ A struct containing a UFF dataset that is not supported by the package. Its byte
     delimiters::Tuple{String, String}   # First and last lines
 
     RawDataset(
-        number = "",
+        number,
         header = lpad(number, 6) * "\n",
         content = UInt8[],
         delimiters = ("    -1\n", "    -1\n")

@@ -31,7 +31,7 @@ A struct containing UFF Dataset 18 (Coordinate systems) data.
     cs_xz::Vector{Vector{Float64}}      # Record 3 - fields 7 to 9
 
     Dataset18(
-        cs_num = Int[],
+        cs_num,
         cs_type = Int[],
         ref_cs_num = Int[],
         color = Int[],

@@ -42,6 +42,7 @@ module UFFFiles
     include("datasets/dataset2414.jl")
     include("datasets/dataset2420.jl")
     include("datasets/raw_dataset.jl")
+    include("keyword_constructors.jl")
     include("datasets/doc_datasets.jl")
     include("read_write_uff.jl")
 

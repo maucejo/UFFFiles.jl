@@ -200,7 +200,7 @@ For `data_info`, the structure depends on `dataset_location`:
     data_value::AbstractArray  # Record 15 - fields depend on analysis type
 
     function Dataset2414(
-        analysis_dlabel = 0,
+        analysis_dlabel,
         analysis_dname = "",
         dataset_location = 1,
         id_line1 = "",

@@ -252,7 +252,7 @@ function converted_copy(ds::Dataset58, factor, (abs_factor, z_factor))
         abscissa = isempty(ds.abscissa) ? copy(ds.abscissa) : scale(ds.abscissa, abs_factor),
         data = isone(factor) ? copy(ds.data) : scale(ds.data, factor)
     )
-    return Dataset58((get(converted, name, getfield(ds, name)) for name in fieldnames(Dataset58)[3:end])...)
+    return with_fields(ds, converted)
 end
 
 apply_factors!(ds::Union{Dataset15, Dataset2411}, factor) = ds.node_coords .*= factor

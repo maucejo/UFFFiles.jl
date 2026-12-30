@@ -59,7 +59,7 @@ A struct containing UFF Dataset 1858 (Dataset 58 qualifiers) data.
     ref_dir::String                          # Record 6 - field 2
 
     Dataset1858(
-        set_record_number = 0,
+        set_record_number,
         octave_format = 0,
         meas_run = 0,
         octave_weighting = 0,

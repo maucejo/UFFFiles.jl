@@ -88,7 +88,7 @@ if `analysis_type == 6` (Buckling):
     data::AbstractMatrix  # Record 10 - fields 1 to ndv_per_node
 
     function Dataset55(
-        id1 = "",
+        id1,
         id2 = "",
         id3 = "",
         id4 = "",

@@ -1486,3 +1486,37 @@ end
         @test ds.cs_matrix[2][1:3, :] == matrices[2][1:3, :]
         @test ds.cs_matrix[2][4, :] ≈ matrices[2][4, :]/10
 end
+
+@testset "keyword constructors" begin
+        types = (Dataset15, Dataset18, Dataset55, Dataset58, Dataset82, Dataset151, Dataset164, Dataset1858,
+                 Dataset2411, Dataset2412, Dataset2414, Dataset2420, RawDataset)
+        same(a, b) = all(n -> isequal(getfield(a, n), getfield(b, n)) && typeof(getfield(a, n)) == typeof(getfield(b, n)), fieldnames(typeof(a)))
+        for T in types
+            names = fieldnames(T)[3:end]
+            default = T()
+            @test default isa T
+            @test getfield(default, :type) == nameof(T)
+            values = [getfield(default, n) for n in names]
+            # Positional arguments, all or a part of them, still work
+            @test same(T(values...), default)
+            @test same(T(values[1]), default)
+            # Each field, and all the fields in another order
+            @test all(n -> same(T(; n => getfield(default, n)), default), names)
+            @test same(T(; reverse([n => getfield(default, n) for n in names])...), default)
+            # Unknown fields, or fields that cannot be chosen
+            for name in (:unknown, :type, :name)
+                error = try T(; name => 1) catch e; e end
+                @test error isa ArgumentError && occursin(string(name), error.msg) && occursin(string(nameof(T)), error.msg)
+            end
+        end
+
+        ds = Dataset58(func_type = 4, resp_node = 12, resp_dir = -3, data = [1., 2.])
+        @test (ds.func_type, ds.resp_node, ds.resp_dir, ds.data, ds.ref_node) == (4, 12, -3, [1., 2.], 0)
+        ds = Dataset164(conversion_length = 1000)
+        @test (ds.conversion_length, ds.conversion_force, ds.units) == (1000., 1., 1)
+        @test RawDataset(number = "2467").header == "  2467\n"
+        # The default arrays are not shared
+        push!(Dataset82().line_nodes, 1)
+        push!(Dataset15(color = [1]).node_ID, 1)
+        @test isempty(Dataset82().line_nodes) && isempty(Dataset15().node_ID)
+end

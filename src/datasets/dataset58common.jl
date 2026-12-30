@@ -121,7 +121,7 @@ A struct containing UFF Dataset 58 (Function at nodal dof) data.
     data::AbstractVector        # Record 12
 
     Dataset58(
-        id1 = "",
+        id1,
         id2 = "",
         id3 = "",
         id4 = "",
