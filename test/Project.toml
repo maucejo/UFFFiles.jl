@@ -1,8 +1,5 @@
 [deps]
+FileIO = "5789e2e9-d7fb-5bc7-8068-2c6fae9b9549"
 Glob = "c27321d9-0574-5035-807b-f59d2c89b15c"
 Scanf = "6ef1bc8b-493b-44e1-8d40-549aa65c4b41"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
-UFFFiles = "20c5726e-8372-4c34-be2c-190a5a70d483"
-
-[sources]
-UFFFiles = {path = "/Users/maucejo/Documents/01_Recherche/04_Projets/Codes/Julia/UFFFiles"}

@@ -37,7 +37,7 @@ To test and validate the package, I used several UFF files that are publicly ava
 
 = Dependencies
 
-Besides the standard libraries `Dates` and `Printf`, the package depends on #link("https://github.com/JuliaIO/FileIO.jl")[FileIO.jl], #link("https://github.com/vtjnash/Glob.jl")[Glob.jl] and #link("https://github.com/tecosaur/Scanf.jl")[Scanf.jl].
+Besides the standard libraries `Dates` and `Printf`, the package depends on #link("https://github.com/JuliaIO/FileIO.jl")[FileIO.jl] and #link("https://github.com/tecosaur/Scanf.jl")[Scanf.jl].
 
 = License
 

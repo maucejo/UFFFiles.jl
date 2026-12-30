@@ -1,6 +1,7 @@
 using UFFFiles
 using Test
 using Glob
+using FileIO: load, save
 
 cd(@__DIR__)
 @show(pwd())
@@ -440,4 +441,21 @@ end
 
         ds58data = 0.0254/4.4482216152605 .* ds[3].data
         @test ds58data ≈ dss[3].data
+end
+
+@testset "FileIO" begin
+        file = joinpath(readpath, "dataset15.unv")
+        ds = load(file)
+        @test ds[1] isa Dataset15
+        @test ds[1].node_coords == readuff(file)[1].node_coords
+
+        mktempdir() do dir
+            for extension in ("unv", "uff")
+                output = joinpath(dir, "output.$extension")
+                save(output, ds)
+                ds1 = load(output)
+                @test ds1[1].node_ID == ds[1].node_ID
+                @test ds1[1].node_coords ≈ ds[1].node_coords
+            end
+        end
 end
