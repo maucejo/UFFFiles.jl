@@ -105,7 +105,7 @@ function parse_dataset58b(io)
     type != 'b' ? throw(ArgumentError("Expected UFF58 binary file but type is $type")) : nothing
 
     # Check endianness and floating point format
-    endian != 1  ? throw(ArgumentError("Only implemented for Little Endian")) : nothing
+    check_code(endian, (1, 2), "byte order")
 
     floating_point_format != 2 ? throw(ArgumentError("Only implemented for the IEEE 754 floating point format")) : nothing
 
@@ -164,6 +164,11 @@ function parse_dataset58b(io)
     # Binary Data
     _data = read(io, binary_bytes)
     length(_data) < binary_bytes && throw(ArgumentError("Unexpected end of file: $(length(_data)) bytes of data were read instead of $binary_bytes."))
+
+    # Little endian (1) or big endian (2): use the byte order of the computer
+    if (endian == 1) != (ENDIAN_BOM == 0x04030201)
+        swap_bytes!(_data, number_sizes(ord_dtype, abs_spacing_type, num_pts, binary_bytes))
+    end
 
     # Convert UInt8 to Values
     if (ord_dtype == 2 && abs_spacing_type == 1)
@@ -287,6 +292,28 @@ function parse_dataset58b(io)
         abscissa,
         convert.(eltype(data), data)
     )
+end
+
+# Sizes in bytes of the numbers stored for each point: abscissa if the spacing is uneven, then the real number(s)
+function number_sizes(ord_dtype, abs_spacing_type, num_pts, binary_bytes)
+    real_size = ord_dtype in (2, 5) ? 4 : 8
+    ordinate = ord_dtype in (5, 6) ? (real_size, real_size) : (real_size,)
+    abs_spacing_type == 1 && return ordinate
+
+    # The abscissa of double precision data can be in single precision
+    abscissa_size = (4 + sum(ordinate))*num_pts == binary_bytes ? 4 : real_size
+    return (abscissa_size, ordinate...)
+end
+
+function swap_bytes!(bytes, sizes)
+    first_byte = firstindex(bytes)
+    while first_byte + sum(sizes) - 1 <= lastindex(bytes)
+        for n in sizes
+            reverse!(bytes, first_byte, first_byte + n - 1)
+            first_byte += n
+        end
+    end
+    return bytes
 end
 
 function write_dataset58b_data(io, dataset)

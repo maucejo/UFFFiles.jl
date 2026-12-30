@@ -1343,3 +1343,39 @@ end
         # A wide file is summarized
         @test length(only(validate([nodes, shape(collect(1:1000))])).message) < 200
 end
+
+@testset "dataset 58b big endian" begin
+        be(x::Real) = collect(reinterpret(UInt8, [hton(x)]))
+        be(z::Complex) = [be(real(z)); be(imag(z))]
+        mktempdir() do dir
+            file = joinpath(dir, "big.unv")
+            for i in 1:8
+                bytes = read(joinpath(readpath, "dataset58_case$(i)_binary.unv"))
+                reference = readuff(joinpath(readpath, "dataset58_case$(i)_binary.unv"))[1]
+                start = findall(==(UInt8('\n')), bytes)[13]
+                uneven = reference.abs_spacing_type == 0
+                # The abscissa of the uneven double precision data has one or the other precision
+                for T in (uneven && reference.ord_dtype in (4, 6) ? (Float32, Float64) : (Float32,))
+                    data = reduce(vcat, uneven ? [be(T(reference.abscissa[k])); be(reference.data[k])] : be(reference.data[k]) for k in eachindex(reference.data))
+                    header = split(String(bytes[1:start]), "\n"; keepempty = true)
+                    header[2] = @sprintf("%6i%c%6i%6i%12i%12i%6i%6i%12i%12i", 58, 'b', 2, 2, 11, length(data), 0, 0, 0, 0)
+                    write(file, [codeunits(join(header, "\n")); data; codeunits("    -1\n")])
+                    ds = readuff(file)[1]
+                    @test ds.data == reference.data && eltype(ds.data) == eltype(reference.data)
+                    @test ds.abscissa ≈ reference.abscissa
+                    # The other fields are the same, and the file is written in little endian
+                    @test (ds.resp_node, ds.num_pts, ds.ord_dtype) == (reference.resp_node, reference.num_pts, reference.ord_dtype)
+                    writeuff(file, [ds]; w58b = true)
+                    @test readuff(file)[1].data == reference.data
+                end
+            end
+
+            # Unknown byte order
+            bytes = read(joinpath(readpath, "dataset58_case1_binary.unv"))
+            position = last(findfirst(codeunits("    58b     1"), bytes))
+            bytes[position] = UInt8('3')
+            write(file, bytes)
+            error = try readuff(file) catch e; e end
+            @test error isa UFFParseError && occursin("byte order", sprint(showerror, error))
+        end
+end
