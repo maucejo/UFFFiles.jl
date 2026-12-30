@@ -5,7 +5,7 @@
 # UFFFiles.jl
 
 [![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://maucejo.github.io/UFFFiles.jl/)
-[![Generic badge](https://img.shields.io/badge/Version-1.3.0-cornflowerblue.svg)]()
+[![Generic badge](https://img.shields.io/badge/Version-2.0.0-cornflowerblue.svg)]()
 [![MIT License](https://img.shields.io/badge/License-MIT-forestgreen)](https://github.com/maucejo/UFFFiles.jl/blob/main/LICENSE)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18504532.svg)](https://doi.org/10.5281/zenodo.18504532)

@@ -8,7 +8,7 @@
 
 #title()
 
-= Unreleased
+= v2.0.0
 
 - The types `Dataset58`, `Dataset55` and `Dataset2414` have parameters: the type of their data (and of the abscissa of a `Dataset58`). Julia then knows the type of `ds.data`, and a loop on the data no longer allocates memory. *This breaks the code that depends on the exact type*:
   - `Vector{Dataset58}` in the signature of a function must be replaced by `Vector{<:Dataset58}`. `ds isa Dataset58` and `f(ds::Dataset58)` do not change;
