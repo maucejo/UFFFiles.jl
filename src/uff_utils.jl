@@ -110,7 +110,7 @@ end
 Macro that automatically generates an enhanced display method for a structure or a NamedTuple type.
 
 This macro applies to a structure definition or a NamedTuple type and overloads the `Base.show`
-function to provide formatted output that includes the type name and, for each field,
+function for `MIME"text/plain"` (detailed display of a single object) to provide formatted output that includes the type name and, for each field,
 its name, type, and value.
 
 **Display Format**
@@ -183,42 +183,42 @@ macro show_data(expr)
     end
 end
 
-# Helper function to create the show method
+# Helper function to create the show method. The compact display, `show(io, obj)`, is defined in show.jl.
 function create_show_method(type_expr)
     quote
-        function Base.show(io::IO, obj::T) where {T <: $(esc(type_expr))}
-            println(io, "  $(typeof(obj))")
+        function Base.show(io::IO, ::MIME"text/plain", obj::T) where {T <: $(esc(type_expr))}
+            print(io, "  $(typeof(obj))")
 
             for field in fieldnames(typeof(obj))
                 value = getfield(obj, field)
                 value_type = typeof(value)
 
                 if value_type <: Number || value_type <: Symbol
-                    println(io, "  "^(2) * "$field: $value_type $value")
+                    print(io, "\n", "  "^(2) * "$field: $value_type $value")
                 elseif value_type <: AbstractString
                     # Display strings with quotes
-                    println(io, "  "^(2) * "$field: $value_type \"$value\"")
+                    print(io, "\n", "  "^(2) * "$field: $value_type \"$value\"")
                 elseif value_type <: NamedTuple
                     # Display NamedTuple with its fields
                     nt_fields = keys(value)
                     n_fields = length(nt_fields)
 
                     if n_fields == 0
-                        println(io, "  "^(2) * "$field: NamedTuple ()")
+                        print(io, "\n", "  "^(2) * "$field: NamedTuple ()")
                     elseif n_fields <= 4
                         # Display all fields
-                        println(io, "  "^(2) * "$field: NamedTuple")
+                        print(io, "\n", "  "^(2) * "$field: NamedTuple")
                         for (k, v) in pairs(value)
                             v_str = if v isa AbstractString
                                 "\"$v\""
                             else
                                 "$v"
                             end
-                            println(io, "  "^(3) * "$k: $(typeof(v)) $v_str")
+                            print(io, "\n", "  "^(3) * "$k: $(typeof(v)) $v_str")
                         end
                     else
                         # Display first 4 fields and truncate
-                        println(io, "  "^(2) * "$field: NamedTuple")
+                        print(io, "\n", "  "^(2) * "$field: NamedTuple")
                         for (i, (k, v)) in enumerate(pairs(value))
                             if i <= 4
                                 v_str = if v isa AbstractString
@@ -226,9 +226,9 @@ function create_show_method(type_expr)
                                 else
                                     "$v"
                                 end
-                                println(io, "  "^(3) * "$k: $(typeof(v)) $v_str")
+                                print(io, "\n", "  "^(3) * "$k: $(typeof(v)) $v_str")
                             else
-                                println(io, "  "^(3) * "... ($(n_fields - 5) more fields)")
+                                print(io, "\n", "  "^(3) * "... ($(n_fields - 4) more fields)")
                                 break
                             end
                         end
@@ -242,12 +242,12 @@ function create_show_method(type_expr)
                             val_str = string(value[1:5]) * "..."
                         end
                     end
-                    println(io, "  "^(2) * "$field: $(summary(value)) $val_str")
+                    print(io, "\n", "  "^(2) * "$field: $(summary(value)) $val_str")
                 elseif isstructtype(value_type)
                     # For structures, display only the type, not the value
-                    println(io, "  "^(2) * "$field: $value_type")
+                    print(io, "\n", "  "^(2) * "$field: $value_type")
                 else
-                    println(io, "  "^(2) * "$field: $value_type $value")
+                    print(io, "\n", "  "^(2) * "$field: $value_type $value")
                 end
             end
         end

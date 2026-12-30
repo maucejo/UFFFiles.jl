@@ -13,7 +13,9 @@
 - The types `Dataset58`, `Dataset55` and `Dataset2414` have parameters: the type of their data (and of the abscissa of a `Dataset58`). Julia then knows the type of `ds.data`, and a loop on the data no longer allocates memory. *This breaks the code that depends on the exact type*:
   - `Vector{Dataset58}` in the signature of a function must be replaced by `Vector{<:Dataset58}`. `ds isa Dataset58` and `f(ds::Dataset58)` do not change;
   - by default, the data and the abscissa are empty arrays of `Float64`, instead of `Any`;
-  - a vector whose datasets all have the same type only accepts this type. For example, use `UFFDataset[ds1, ds2]` to be able to add other datasets.
+  - a vector whose datasets all have the same type only accepts this type. For example, use `UFFFiles.UFFDataset[ds1, ds2]` to be able to add other datasets.
+
+- The datasets of a file are displayed on one line each, with their main information: `Dataset58(Frequency Response Function, response 12:-3, reference 1:3, 1024 points)`. A single dataset is still displayed with all its fields. *The output of* `print(ds)` *and* `string(ds)` *changes*: use `show(stdout, MIME("text/plain"), ds)` to get the detailed display.
 
 = v1.3.0
 

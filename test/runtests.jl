@@ -1622,3 +1622,29 @@ end
         convert_to_si!(data, ds164; strict = true)
         @test data[1].abscissa ≈ [0.1, 0.2]
 end
+
+@testset "display" begin
+        detailed(ds) = sprint(show, MIME("text/plain"), ds)
+        ds = Dataset58(func_type = 4, resp_node = 12, resp_dir = -3, ref_node = 1, ref_dir = 3, data = ones(ComplexF32, 20))
+        @test string(ds) == "Dataset58(Frequency Response Function, response 12:-3, reference 1:3, 20 points)"
+        @test string(Dataset58(func_type = 99, data = [1.])) == "Dataset58(function type 99, response 0:0, reference 0:0, 1 point)"
+        @test string(Dataset55(analysis_type = 2, ndv_per_node = 3, node_number = [1, 2])) == "Dataset55(Normal mode, 2 nodes, 3 values per node)"
+
+        # One line for each dataset of a file, all the fields for a single one
+        for file in readdir(readpath, join = true)
+            data = Base.CoreLogging.with_logger(() -> try readuff(file) catch; [] end, Base.CoreLogging.NullLogger())
+            for ds in data
+                line = string(ds)
+                @test startswith(line, "$(nameof(typeof(ds)))(") && !occursin('\n', line) && length(line) < 200
+                text = detailed(ds)
+                @test all(name -> occursin("    $name: ", text), fieldnames(typeof(ds))) && !endswith(text, '\n')
+            end
+            isempty(data) || @test count('\n', detailed(data)) == length(data)
+        end
+        raw = readuff(IOBuffer("    -1\n  2467\n         1\n    -1\n"); keep_unknown = true)[1]
+        @test string(raw) == "RawDataset(number 2467, 11 bytes)"
+
+        # Large named tuples are shortened
+        ds = Dataset2414(int_analysis_type = (a = 1, b = 2, c = 3, d = 4, e = 5, f = 6))
+        @test occursin("d: Int64 4", detailed(ds)) && occursin("... (2 more fields)", detailed(ds))
+end

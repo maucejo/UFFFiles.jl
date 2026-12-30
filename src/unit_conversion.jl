@@ -121,7 +121,7 @@ function convert_datasets!(data, ds164, strict, replaceable)
             end
             copy_si = convert_axes ? converted_copy(ds, factors, axes_factors) : nothing
             if convert_axes && !(copy_si isa eltype(data))
-                push!(issues, "the abscissa or the z-axis value is not converted, since the vector cannot contain a dataset of type $(typeof(copy_si)): use a Vector{UFFDataset}")
+                push!(issues, "the abscissa or the z-axis value is not converted, since the vector cannot contain a dataset of type $(typeof(copy_si)): use a Vector{UFFFiles.UFFDataset}")
                 convert_axes = false
             end
             append!(issues, unconverted_quantities(ds))
