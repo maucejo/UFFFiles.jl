@@ -57,7 +57,7 @@ function parse_dataset2411(io)
     color = similar(nodes_ID)
     node_coords = Vector{Float64}[]
 
-    while (r1 = rstrip(readline(io))) != "    -1"
+    while (r1 = rstrip(read_record(io))) |> !is_delimiter
         # Record 1: 4I10
         nid, cs, dcs, col = @scanf(r1, "%10d%10d%10d%10d", Int, Int, Int, Int)[2:end]
         push!(nodes_ID, nid)
@@ -66,7 +66,7 @@ function parse_dataset2411(io)
         push!(color, col)
 
         # Record 2: 1P3D25.16
-        r2 = fortran_reals(readline(io))
+        r2 = fortran_reals(read_record(io))
         nfields, x, y, z = @scanf(r2, "%25e%25e%25e", Float64, Float64, Float64)
         check_field_count(nfields, 3, r2)
         push!(node_coords, [x, y, z])

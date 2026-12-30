@@ -81,7 +81,7 @@ function parse_dataset18(io)
     cs_x = Vector{Float64}[]
     cs_xz = Vector{Float64}[]
 
-    while  (line = rstrip(readline(io))) != "    -1"
+    while (line = rstrip(read_record(io))) |> !is_delimiter
         # Record 1 - FORMAT(5I10)
         csn, cst, ref_csn, col, md = @scanf(line, "%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int)[2:end]
         push!(cs_num, csn)
@@ -91,16 +91,16 @@ function parse_dataset18(io)
         push!(method_def, md)
 
         # Record 2 - FORMAT(20A2)
-        push!(cs_name, strip(readline(io)))
+        push!(cs_name, strip(read_record(io)))
 
         # Record 3 - FORMAT(1P6E13.5)
         # Fields 1-6
-        r3 = fortran_reals(readline(io))
+        r3 = fortran_reals(read_record(io))
         nfields, cs_orig1, cs_orig2, cs_orig3, cs_x1, cs_x2, cs_x3 = @scanf(r3, "%13e%13e%13e%13e%13e%13e", Float64, Float64, Float64, Float64, Float64, Float64)
         check_field_count(nfields, 6, r3)
 
         # Fields 7-9
-        r3 = fortran_reals(readline(io))
+        r3 = fortran_reals(read_record(io))
         nfields, cs_xz1, cs_xz2, cs_xz3 = @scanf(r3, "%13e%13e%13e", Float64, Float64, Float64)
         check_field_count(nfields, 3, r3)
 

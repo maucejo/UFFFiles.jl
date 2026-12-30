@@ -429,22 +429,22 @@ Universal Dataset Number: 55
 """
 function parse_dataset55(io)
      # Record 1 to 5 - Format (40A2)
-     id1 = strip(readline(io))
-     id2 = strip(readline(io))
-     id3 = strip(readline(io))
-     id4 = strip(readline(io))
-     id5 = strip(readline(io))
+     id1 = strip(read_record(io))
+     id2 = strip(read_record(io))
+     id3 = strip(read_record(io))
+     id4 = strip(read_record(io))
+     id5 = strip(read_record(io))
 
      # Parse Record 6 - Format (6I10)
-     r6 = readline(io)
+     r6 = read_record(io)
      model_type, analysis_type, data_charac, spec_dtype, dtype, ndv_per_node = @scanf(r6, "%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int)[2:end]
 
      # Record 7 - Format (8I10)
-     r7 = readline(io)
+     r7 = read_record(io)
      r7_raw = @scanf(r7, "%10d%10d%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
 
      # Record 8 - Format (6E13.5)
-     r8 = fortran_reals(readline(io))
+     r8 = fortran_reals(read_record(io))
      r8_raw = @scanf(r8, "%13e%13e%13e%13e%13e%13e", Float64, Float64, Float64, Float64, Float64, Float64)[2:end]
 
      # Record 9 and 10
@@ -457,14 +457,14 @@ function parse_dataset55(io)
 
      # Start parsing from Record 9 and 10
      _data = similar(eltype(data), 0)
-     while (r9 = rstrip(readline(io))) != "    -1"
+     while (r9 = rstrip(read_record(io))) |> !is_delimiter
           # Record 9 - Format (I10)
           push!(node_number, parse(Int, strip(r9)))
 
           # Record 10 - Format (6E13.5)
           nv = 0
           while nv < ndv
-               record10 = fortran_reals(readline(io))
+               record10 = fortran_reals(read_record(io))
                r10 = @scanf(record10, "%13e%13e%13e%13e%13e%13e", Float64, Float64, Float64, Float64, Float64, Float64)[2:end]
                # The last line can have fewer than 6 values
                r10 = r10[1:min(6, ndv - nv)]

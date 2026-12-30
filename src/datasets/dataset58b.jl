@@ -97,7 +97,7 @@ that takes on a binary format in the future.
 function parse_dataset58b(io)
     # this function should be able to read the abscissa for uneven datasets if they are Float32 or Float64.
     reset(io)
-    func = readline(io)
+    func = read_record(io)
     type, endian, floating_point_format, num_ascii_lines, binary_bytes = @scanf(func, "%6i%c%6i%6i%12i%12i%6i%6i%12i%12i",
         Int, Char, Int, Int, Int, Int, Int, Int, Int, Int)[3:7]
 
@@ -112,14 +112,14 @@ function parse_dataset58b(io)
     # Check number of ASCII lines
     num_ascii_lines != 11 ? throw(ArgumentError("Header not correct number of lines")) : nothing
 
-    id1 = strip(readline(io))
-    id2 = strip(readline(io))
-    id3 = strip(readline(io))
-    id4 = strip(readline(io))
-    id5 = strip(readline(io))
+    id1 = strip(read_record(io))
+    id2 = strip(read_record(io))
+    id3 = strip(read_record(io))
+    id4 = strip(read_record(io))
+    id5 = strip(read_record(io))
 
     # Record 6
-    r6 = readline(io)
+    r6 = read_record(io)
     func_type, func_id, version_num, load_case_id, _,
     response_entity, response_node, response_direction, _,
     reference_entity, reference_node,  reference_direction =
@@ -128,32 +128,32 @@ function parse_dataset58b(io)
     reference_entity = strip(reference_entity)
 
     # Record 7
-    r7 = fortran_reals(readline(io))
+    r7 = fortran_reals(read_record(io))
     ord_dtype, num_pts, abs_spacing_type, abs_min, abs_increment, zval = @scanf(r7, "%10i%10i%10i%13e%13e%13e", Int, Int, Int, Float64, Float64, Float64)[2:end]
 
     # Record 8
-    r8 = readline(io)
+    r8 = read_record(io)
     abs_spec_dtype, abs_len_unit_exp, abs_force_unit_exp, abs_temp_unit_exp, _, abs_axis_label, _, abs_axis_unit_label =
         @scanf(r8, "%10i%5i%5i%5i%c%20c%c%20c", Int, Int, Int, Int, Char, String, Char, String)[2:end]
         abs_axis_label = strip(abs_axis_label)
         abs_axis_unit_label = strip(abs_axis_unit_label)
 
     # Record 9
-    r9 = readline(io)
+    r9 = read_record(io)
     ord_spec_dtype, ord_len_unit_exp, ord_force_unit_exp, ord_temp_unit_exp, _, ord_axis_label, _, ord_axis_unit_label =
         @scanf(r9, "%10i%5i%5i%5i%c%20c%c%20c", Int, Int, Int, Int, Char, String, Char, String)[2:end]
         ord_axis_label = strip(ord_axis_label)
         ord_axis_unit_label = strip(ord_axis_unit_label)
 
     # Record 10
-    r10 = readline(io)
+    r10 = read_record(io)
     ord_denom_spec_dtype, ord_denom_len_unit_exp, ord_denom_force_unit_exp, ord_denom_temp_unit_exp, _, ord_denom_axis_label, _, ord_denom_axis_unit_label =
         @scanf(r10, "%10i%5i%5i%5i%c%20c%c%20c", Int, Int, Int, Int, Char, String, Char, String)[2:end]
         ord_denom_axis_label = strip(ord_denom_axis_label)
         ord_denom_axis_unit_label = strip(ord_denom_axis_unit_label)
 
     # Record 11
-    r11 = readline(io)
+    r11 = read_record(io)
     z_spec_dtype, z_len_unit_exp, z_force_unit_exp, z_temp_unit_exp, _, z_axis_label, _, z_axis_unit_label =
         @scanf(r11, "%10i%5i%5i%5i%c%20c%c%20c", Int, Int, Int, Int, Char, String, Char, String)[2:end]
     z_axis_label = strip(z_axis_label)
@@ -161,6 +161,7 @@ function parse_dataset58b(io)
 
     # Binary Data
     _data = read(io, binary_bytes)
+    length(_data) < binary_bytes && throw(ArgumentError("Unexpected end of file: $(length(_data)) bytes of data were read instead of $binary_bytes."))
 
     # Convert UInt8 to Values
     if (ord_dtype == 2 && abs_spacing_type == 1)
@@ -232,8 +233,8 @@ function parse_dataset58b(io)
         end
     end
 
-    # Consume trailing "    -1"
-    readline(io)
+    # Read trailing "    -1"
+    read_delimiter(io)
 
     return Dataset58(
         id1,

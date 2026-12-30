@@ -49,6 +49,43 @@ function check_field_count(count, expected, record)
     throw(ArgumentError("Only $(max(count, 0)) of the $expected fields could be read in the record \"$record\"."))
 end
 
+"""
+    is_delimiter(line) -> Bool
+
+Tells if a line is the delimiter `    -1` that starts and ends a dataset, whatever the spaces that follow it.
+"""
+is_delimiter(line) = rstrip(line) == "    -1"
+
+"""
+    read_record(io) -> String
+
+Reads the next line of a dataset. Throws an error at the end of the file, where `readline` returns an empty line endlessly.
+"""
+function read_record(io)
+    eof(io) && throw(ArgumentError("Unexpected end of file: a dataset is truncated."))
+    return readline(io)
+end
+
+"""
+    read_delimiter(io)
+
+Reads the delimiter `    -1` that ends a dataset, once all its records are read. Blank lines can precede it.
+"""
+function read_delimiter(io)
+    ignored = 0
+    while !eof(io)
+        line = readline(io)
+        if is_delimiter(line)
+            ignored > 0 && @warn "$ignored unexpected line(s) ignored at the end of a dataset"
+            return
+        end
+        ignored += !all(isspace, line)
+    end
+
+    @warn "The final delimiter \"    -1\" of the last dataset is missing"
+    return
+end
+
 ## Macro
 """
     @show_struct struct StructName

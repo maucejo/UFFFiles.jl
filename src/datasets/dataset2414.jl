@@ -741,37 +741,37 @@ Universal Dataset Number: 2414
 """
 function parse_dataset2414(io)
     # Record 1 - FORMAT(1I10)
-    analysis_dlabel = parse(Int, strip(readline(io)))
+    analysis_dlabel = parse(Int, strip(read_record(io)))
 
     # Record 2 - FORMAT(40A2)
-    analysis_dname = strip(readline(io))
+    analysis_dname = strip(read_record(io))
 
     # Record 3 - FORMAT (1I10)
-    dataset_location = parse(Int, strip(readline(io)))
+    dataset_location = parse(Int, strip(read_record(io)))
 
     # Records 4-8 - FORMAT (40A2)
-    id_line1 = strip(readline(io))
-    id_line2 = strip(readline(io))
-    id_line3 = strip(readline(io))
-    id_line4 = strip(readline(io))
-    id_line5 = strip(readline(io))
+    id_line1 = strip(read_record(io))
+    id_line2 = strip(read_record(io))
+    id_line3 = strip(read_record(io))
+    id_line4 = strip(read_record(io))
+    id_line5 = strip(read_record(io))
 
     # Record 9 - FORMAT (6I10)
-    r9 = readline(io)
+    r9 = read_record(io)
     model_type, analysis_type, data_characteristic, result_type, dtype, num_data_values = @scanf(r9, "%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int)[2:end]
 
     # Record 10-11 fields - FORMAT (8I10)
     int_analysis_type_raw = Int[]
-    r10 = readline(io)
-    r11 = readline(io)
+    r10 = read_record(io)
+    r11 = read_record(io)
 
     append!(int_analysis_type_raw, parse.(Int, split(strip(r10))))
     append!(int_analysis_type_raw, parse.(Int, split(strip(r11))))
 
     # Record 12-13 fields - FORMAT (6E13.5)
     real_analysis_type_raw = Float64[]
-    r12 = fortran_reals(readline(io))
-    r13 = fortran_reals(readline(io))
+    r12 = fortran_reals(read_record(io))
+    r13 = fortran_reals(read_record(io))
 
     append!(real_analysis_type_raw, parse.(Float64, split(strip(r12))))
     append!(real_analysis_type_raw, parse.(Float64, split(strip(r13))))
@@ -793,7 +793,7 @@ function parse_dataset2414(io)
     data_exp = 1
     total_vals = ndv
     _values = similar(eltype(data_value_raw), 0)
-    while  (r14 = rstrip(readline(io))) != "    -1"
+    while (r14 = rstrip(read_record(io))) |> !is_delimiter
         # Record 14
         push!(data_info_raw, parse.(Int, split(strip(r14))))
 
@@ -817,7 +817,7 @@ function parse_dataset2414(io)
         # Record 15
         r15_data = data_type[]
         while length(r15_data) < total_vals
-            r15 = fortran_reals(readline(io))
+            r15 = fortran_reals(read_record(io))
             append!(r15_data, parse_value2414.(data_type, split(strip(r15))))
         end
 

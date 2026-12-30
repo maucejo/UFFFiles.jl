@@ -257,7 +257,7 @@ function parse_dataset2412(io)
     beam_info = Vector{Int}[]
 
     nodes_elt = Int[]
-    while (r1 = rstrip(readline(io))) != "    -1"
+    while (r1 = rstrip(read_record(io))) |> !is_delimiter
         # Record 1 - (6I10)
         elt, fed, pprop, mprop, col, nnode = @scanf(r1, "%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int)[2:end]
         # elt, fed, pprop, mprop, col, nnode = parse.(Int, split(block[i]))
@@ -270,19 +270,19 @@ function parse_dataset2412(io)
 
         if fed in [11, 21, 22, 23, 24]  # Beam elements
             # Record 2 (beam info) - FORMAT(3I10)
-            r2 = readline(io)
+            r2 = read_record(io)
             beam_orient, cross_sec_fore, cross_sec_aft = @scanf(r2, "%10d%10d%10d", Int, Int, Int)[2:end]
             push!(beam_info, [beam_orient, cross_sec_fore, cross_sec_aft])
 
             # Read Record 3 (connectivity) - FORMAT(8I10)
-            r3 = readline(io)
+            r3 = read_record(io)
             nodes = @scanf(r3, "%10d%10d%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
             push!(connectivity, [nodes[1:nnode]...])
         else  # Non-beam elements - FORMAT (8I10)
             # Record 2 (connectivity)
             npe = 0
             while npe < nnode
-                r2 = readline(io)
+                r2 = read_record(io)
                 nodes = @scanf(r2, "%10d%10d%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
                 # r2 = parse.(Int, split(block[i]))
                 append!(nodes_elt, [nodes[1:nnode]...])

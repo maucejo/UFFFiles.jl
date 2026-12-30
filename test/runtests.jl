@@ -801,3 +801,111 @@ end
             end
         end
 end
+
+# The tests of truncated files are run in another process, since an endless loop cannot be interrupted
+@testset "truncated files" begin
+        script = """
+        using UFFFiles, Test
+        for file in ARGS
+            logger = Test.TestLogger()
+            result = try
+                data = Base.CoreLogging.with_logger(() -> readuff(file), logger)
+                string(length(data), any(l -> occursin("-1", l.message), logger.logs) ? " warning" : " silent")
+            catch e
+                e isa ArgumentError && occursin("nexpected end of file", e.msg) ? "unexpected end" : "other error: " * sprint(showerror, e)
+            end
+            println(basename(file), "|", result)
+            flush(stdout)
+        end
+        """
+        endless = ["dataset15", "dataset18", "dataset82", "dataset2411", "dataset2412", "dataset2414_node", "dataset2414_elt",
+                   "dataset2414_node_elt", "dataset55"]
+        finite = ["dataset151", "dataset164", "dataset1858", ("dataset58_case$(i)_ascii" for i in 1:8)...,
+                  ("dataset58_case$(i)_binary" for i in 1:8)...]
+        mktempdir() do dir
+            expected = Dict{String, String}()
+            files = String[]
+            for name in [finite; endless]
+                bytes = read(joinpath(readpath, name * ".unv"))
+                last_delimiter = last(findlast(codeunits("    -1"), bytes)) - 6
+                # Without the final delimiter
+                write(joinpath(dir, name * "_delimiter.unv"), bytes[1:last_delimiter])
+                expected[name * "_delimiter.unv"] = name in endless ? "unexpected end" : "1 warning"
+                push!(files, joinpath(dir, name * "_delimiter.unv"))
+                # Without the last record
+                newline = UInt8('\n')
+                stop = endswith(name, "binary") ? last_delimiter - 8 : findprev(==(newline), bytes, last_delimiter - 1)
+                write(joinpath(dir, name * "_record.unv"), bytes[1:stop])
+                expected[name * "_record.unv"] = "unexpected end"
+                push!(files, joinpath(dir, name * "_record.unv"))
+            end
+
+            output = joinpath(dir, "output.txt")
+            command = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) $(joinpath(dir, "script.jl")) $files`
+            write(joinpath(dir, "script.jl"), script)
+            process = run(pipeline(command; stdout = output); wait = false)
+            timer = Timer(_ -> kill(process, Base.SIGKILL), 120)
+            wait(process)
+            close(timer)
+            @test success(process)
+            results = Dict(split(line, "|"; limit = 2) for line in eachline(output))
+            for (file, result) in expected
+                @test (file, get(results, file, "endless")) == (file, result)
+            end
+        end
+end
+
+@testset "robust reading" begin
+        source = read(joinpath(readpath, "dataset15.unv"), String)
+        expected = readuff(joinpath(readpath, "dataset15.unv"))[1].node_coords
+        mktempdir() do dir
+            function check(content; extension = "unv", n = 1)
+                file = joinpath(dir, "file.$extension")
+                write(file, content)
+                data = readuff(file)
+                @test length(data) == n
+                @test all(ds -> ds isa Dataset15 && ds.node_coords == expected, data)
+            end
+
+            # Blank or short lines out of the datasets
+            for blank in ("\n", "\n\n", "  \n", "abc\n", "\r\n")
+                check(source * blank)
+                check(blank * source * blank * source; n = 2)
+            end
+            # Isolated delimiter at the end of the file
+            check(source * "    -1\n")
+
+            # Short and blank lines in an unknown dataset, spaces after the delimiter
+            unknown = "    -1\n  9999\nabc\n\n    -1  12\n    -1   \n"
+            check(unknown * source)
+            check(source * unknown * source; n = 2)
+            check(replace(source, "\n" => "\r\n"))
+            # Unknown truncated dataset
+            check(source * "    -1\n  9999\nabc\n")
+
+            # Extension in upper case
+            for extension in ("UNV", "Uff")
+                check(source; extension)
+                file = joinpath(dir, "output.$extension")
+                writeuff(file, readuff(joinpath(readpath, "dataset15.unv")))
+                @test readuff(file)[1].node_coords ≈ expected
+            end
+            @test_throws ArgumentError readuff(joinpath(dir, "file.txt"))
+            @test_throws ArgumentError readuff(joinpath(dir, "file"))
+
+            # Dataset 58b: line break between the data and the delimiter
+            for i in 1:8
+                bytes = read(joinpath(readpath, "dataset58_case$(i)_binary.unv"))
+                reference = readuff(joinpath(readpath, "dataset58_case$(i)_binary.unv"))[1].data
+                position = last(findlast(codeunits("    -1"), bytes)) - 6
+                for newline in ("", "\n", "\r\n")
+                    file = joinpath(dir, "binary.unv")
+                    write(file, [bytes[1:position]; codeunits(newline); codeunits("    -1\n"); codeunits(source)])
+                    data = readuff(file)
+                    @test length(data) == 2
+                    @test data[1].data == reference
+                    @test data[2].node_coords == expected
+                end
+            end
+        end
+end

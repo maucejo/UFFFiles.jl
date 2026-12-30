@@ -62,15 +62,15 @@ Universal Dataset Number: 82
 """
 function parse_dataset82(io)
     # Record 1 - FORMAT(3I10)
-    r1 = readline(io)
+    r1 = read_record(io)
     line_number, num_nodes, color = @scanf(r1, "%10i%10i%10i", Int, Int, Int)[2:end]
 
     # Record 2 - FORMAT(80A1)
-    id_line = strip(readline(io))
+    id_line = strip(read_record(io))
 
     # Record 3 - FORMAT(8I10)
     line_nodes = Int[]
-    while (line = rstrip(readline(io))) != "    -1"
+    while (line = rstrip(read_record(io))) |> !is_delimiter
         append!(line_nodes, parse.(Int, split(line)))
     end
 

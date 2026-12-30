@@ -83,13 +83,13 @@ Universal Dataset Number: 151
 """
 function parse_dataset151(io)
     # Record 1 to 3 - FORMAT(80A1)
-    model_name = strip(readline(io))
-    description = strip(readline(io))
-    application = strip(readline(io))
+    model_name = strip(read_record(io))
+    description = strip(read_record(io))
+    application = strip(read_record(io))
 
     # Record 4 - FORMAT(10A1,10A1,3I10)
     # Field 1 & 2: date and time created
-    line_creation = extend_line(readline(io))
+    line_creation = extend_line(read_record(io))
     datetime_created = strip(line_creation[1:20])
 
     # Record 4 - Field 3
@@ -105,16 +105,16 @@ function parse_dataset151(io)
     file_type = isempty(tmp) ? 0 : parse(Int, tmp)
 
     # Record 5 - FORMAT(10A1,10A1)
-    datetime_last_saved = strip(readline(io))
+    datetime_last_saved = strip(read_record(io))
 
     # Record 6 - FORMAT(80A1)
-    program = strip(readline(io))
+    program = strip(read_record(io))
 
     # Record 7 - FORMAT(10A1,10A1)
-    datetime_written = strip(readline(io))
+    datetime_written = strip(read_record(io))
 
     # Read trailing "    -1"
-    readline(io)
+    read_delimiter(io)
 
     return Dataset151(
         model_name,

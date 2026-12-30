@@ -33,6 +33,13 @@
 
 - `collect_to_mat` throws an `ArgumentError` when the datasets are not compatible (abscissa, number of points, data type, nodes, analysis type). They were gathered with the abscissa of the first one.
 
+- Read damaged files safely:
+  - a truncated dataset throws an error, whereas the reading never ended for datasets 15, 18, 55, 82, 2411, 2412 and 2414, and the end of a dataset 58b could be lost silently;
+  - there is only a warning if the final `-1` of a dataset 58, 151, 164 or 1858 is missing;
+  - blank or short lines between the datasets or in an unknown dataset, and a line break before the final `-1` of a dataset 58b, are accepted.
+
+- Accept the file extensions in upper case, such as `.UNV`.
+
 - Correct the fields listed in the docstrings of `Dataset15`, `Dataset18`, `Dataset58`, `Dataset151` and `Dataset2414`.
 
 - New documentation website, built with Calepin, and new logo.

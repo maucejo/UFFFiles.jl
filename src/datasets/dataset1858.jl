@@ -187,38 +187,38 @@ Record 7:     FORMAT  (40A2)
 """
 function parse_dataset1858(io)
     # Record 1 - FORMAT(6I12)
-    r1 = readline(io)
+    r1 = read_record(io)
     set_record_number, octave_format, meas_run = @scanf(r1, "%12i%12i%12i", Int, Int, Int)[2:end]
 
     # Record 2 - FORMAT(12I6)
-    r2 = readline(io)
+    r2 = read_record(io)
     octave_weighting, window, amp_scaling, normalization, abs_data_type_qual,
     ord_num_data_type_qual, ord_denom_data_type_qual, z_axis_data_type_qual,
     sampling_type = @scanf(r2, "%6i%6i%6i%6i%6i%6i%6i%6i%6i",
     Int, Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
 
     # Record 3 - FORMAT (1P5E15.7)
-    r3 = fortran_reals(readline(io))
+    r3 = fortran_reals(read_record(io))
     z_rpm_value, z_time_value, z_order_value, num_samples = @scanf(r3, "%15e%15e%15e%15e", Float64, Float64, Float64, Int)[2:end]
 
     # Record 4 - FORMAT (1P5E15.7)
-    r4 = fortran_reals(readline(io))
+    r4 = fortran_reals(read_record(io))
     uv1, uv2, uv3, uv4, exp_window_damping = @scanf(r4, "%15e%15e%15e%15e%15e", Float64, Float64, Float64, Float64, Float64)[2:end]
 
     # Record 5 Unused
-    readline(io)
+    read_record(io)
 
     # Record 6 - FORMAT (2A2,2X,2A2)
-    r6 = readline(io)
+    r6 = read_record(io)
     resp_dir, _, ref_dir = @scanf(r6, "%4c%2c%4c", String, String, String)[2:end]
     resp_dir = strip(resp_dir)
     ref_dir = strip(ref_dir)
 
     # Record 7 Unused
-    readline(io)
+    read_record(io)
 
     # Read trailing "    -1"
-    readline(io)
+    read_delimiter(io)
 
     return Dataset1858(
         set_record_number,

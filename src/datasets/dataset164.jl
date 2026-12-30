@@ -70,19 +70,19 @@ Universal Dataset Number: 164
 """
 function parse_dataset164(io)
     # Record 1: FORMAT(I10,20A1,I10)
-    r1 = readline(io)
+    r1 = read_record(io)
     units, description, temperature_mode = @scanf(r1, "%10d%20c%10d", Int, String, Int)[2:end]
     description = strip(description)
 
     # Record 2: FORMAT(3D25.17)
-    r2 = fortran_reals(readline(io))
+    r2 = fortran_reals(read_record(io))
     conversion_length, conversion_force, conversion_temperature = @scanf(r2, "%25e%25e%25e", Float64, Float64, Float64)[2:end]
 
-    r3 = fortran_reals(readline(io))
+    r3 = fortran_reals(read_record(io))
     conversion_temperature_offset = @scanf(r3, "%25e", Float64)[2]
 
     # Read trailing "    -1"
-    readline(io)
+    read_delimiter(io)
 
     return Dataset164(
         units,
