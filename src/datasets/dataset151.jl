@@ -156,8 +156,7 @@ function write_dataset(io, dataset::Dataset151)
     println(io, dataset.application)
 
     r4 = @sprintf("%-10s%-10s%10i%10i%10i",
-                    split(dataset.datetime_created)[1],
-                    split(dataset.datetime_created)[2],
+                    date_and_time(dataset.datetime_created)...,
                     dataset.version,
                     dataset.version2,
                     dataset.file_type
@@ -167,8 +166,7 @@ function write_dataset(io, dataset::Dataset151)
 
     # Record 5: FORMAT(10A1,10A1) - date/time last saved
     r5 = @sprintf("%-10s%-10s",
-                    split(dataset.datetime_last_saved)[1],
-                    split(dataset.datetime_last_saved)[2]
+                    date_and_time(dataset.datetime_last_saved)...
                     )
 
     println(io, r5)
@@ -186,4 +184,10 @@ function write_dataset(io, dataset::Dataset151)
 
     # Write footer
     println(io, "    -1")
+end
+
+# Date and time are blank if they are not defined
+function date_and_time(datetime)
+    fields = split(datetime)
+    return get(fields, 1, ""), get(fields, 2, "")
 end

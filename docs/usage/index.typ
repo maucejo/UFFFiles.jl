@@ -43,7 +43,7 @@ The fields of each type are described in the #link("../datasets/index.html")[pag
 // api:begin docs readuff
 #api("Function", tone: "purple", [== `readuff` <readuff>])[
 ```julia
-readuff(filename::String) -> Vector{UFFDataset}
+readuff(filename::AbstractString) -> Vector{UFFDataset}
 ```
 
 Reads a UFF (Universal File Format) file and parses its contents into a vector of UFFDataset objects.
@@ -51,7 +51,7 @@ Reads a UFF (Universal File Format) file and parses its contents into a vector o
 *Input*
 
 #fields(
-  ([`filename`], [`String`], [The path to the UFF file to be read.]),
+  ([`filename`], [`AbstractString`], [The path to the UFF file to be read.]),
 )
 
 *Output*
@@ -78,7 +78,7 @@ writeuff("path/to/your/file.uff", data; w58b = true)
 // api:begin docs writeuff
 #api("Function", tone: "purple", [== `writeuff` <writeuff>])[
 ```julia
-writeuff(filename::String, data::Vector{UFFDataset}; w58b)
+writeuff(filename::AbstractString, data::Vector{UFFDataset}; w58b)
 ```
 
 Writes a vector of UFFDataset objects to a UFF file.
@@ -86,7 +86,7 @@ Writes a vector of UFFDataset objects to a UFF file.
 *Input*
 
 #fields(
-  ([`filename`], [`String`], [The path to the UFF file to be written.]),
+  ([`filename`], [`AbstractString`], [The path to the UFF file to be written.]),
   ([`datasets`], [`Vector{UFFDataset}`], [A vector containing the UFF datasets to be written.]),
   ([`w58b`], [`Bool`], [Optional flag to indicate if Dataset58 format must be written in binary format (default: false).]),
 )

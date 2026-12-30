@@ -40,6 +40,12 @@
 
 - Accept the file extensions in upper case, such as `.UNV`.
 
+- Fix `Dataset82()` and the writing of a `Dataset151` without dates, which threw an error.
+
+- `save` transmits its keyword arguments to `writeuff`: `save("file.uff", data; w58b = true)`.
+
+- `readuff` and `writeuff` accept any `AbstractString`.
+
 - Correct the fields listed in the docstrings of `Dataset15`, `Dataset18`, `Dataset58`, `Dataset151` and `Dataset2414`.
 
 - New documentation website, built with Calepin, and new logo.

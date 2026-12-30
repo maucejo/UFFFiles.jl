@@ -140,7 +140,7 @@ Converts a vector of Dataset55 objects into a matrix of data values and a vector
 *Note*
 
 - `dtype` and `xtype` depend on the dataset's `dtype` and `analysis_type` respectively.
-- It is assumed that all datasets in the input vector have the same number of data points and analysis type.
+- An `ArgumentError` is thrown if the datasets are not compatible: `analysis_type`, `dtype`, `node_number` and size of the data for Dataset55; `ord_dtype`, number of points, `abs_spacing_type` and abscissa for Dataset58.
 
 ]
 // api:end

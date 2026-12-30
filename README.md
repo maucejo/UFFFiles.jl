@@ -43,7 +43,7 @@ writeuff("path/to/save/file.uff", data)
 
 ## Helper functions
 
-- Converting units to SI `convert_to_si(data)`
+- Converting units to SI `convert_to_si!(data)`
 
 - Convert a series of similar datasets to a matrix (for datasets 55 or 58) `collect_to_mat(data)`
 

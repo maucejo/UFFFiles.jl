@@ -107,7 +107,7 @@ function parse_dataset58b(io)
     # Check endianness and floating point format
     endian != 1  ? throw(ArgumentError("Only implemented for Little Endian")) : nothing
 
-    floating_point_format != 2 ? throw(ArgumentError("Only implemented for Little Endian")) : nothing
+    floating_point_format != 2 ? throw(ArgumentError("Only implemented for the IEEE 754 floating point format")) : nothing
 
     # Check number of ASCII lines
     num_ascii_lines != 11 ? throw(ArgumentError("Header not correct number of lines")) : nothing

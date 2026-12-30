@@ -909,3 +909,38 @@ end
             end
         end
 end
+
+@testset "default datasets and keyword arguments" begin
+        mktempdir() do dir
+            file = joinpath(dir, "default.unv")
+            writeuff(file, [Dataset82(), Dataset151()])
+            ds = readuff(file)
+            @test (ds[1].line_number, ds[1].num_nodes, ds[1].color, ds[1].id_line, ds[1].line_nodes) == (0, 0, 0, "", Int[])
+            @test (ds[2].datetime_created, ds[2].datetime_last_saved) == ("", "")
+            # A date without time
+            writeuff(file, [Dataset151("", "", "", "17-Oct-25", 0, 0, 0, "18-Oct-25")])
+            ds = readuff(file)
+            @test (ds[1].datetime_created, ds[1].datetime_last_saved) == ("17-Oct-25", "18-Oct-25")
+
+            # save transmits the keyword arguments to writeuff
+            data = readuff(joinpath(readpath, "dataset58_case1_ascii.unv"))
+            save(file, data; w58b = true)
+            @test occursin("58b", String(read(file)[1:20]))
+            @test load(file)[1].data == data[1].data
+            save(file, data)
+            @test !occursin("58b", String(read(file)[1:20]))
+
+            # Any type of string
+            name = SubString(file * "...", 1, ncodeunits(file))
+            writeuff(name, data)
+            @test readuff(name)[1].data ≈ data[1].data
+
+            # Floating point format of a dataset 58b that is not supported
+            bytes = read(joinpath(readpath, "dataset58_case1_binary.unv"))
+            header = findfirst(codeunits("    58b     1     2"), bytes)
+            bytes[last(header)] = UInt8('3')
+            write(file, bytes)
+            error = try readuff(file) catch e; e end
+            @test error isa ArgumentError && occursin("floating point", error.msg)
+        end
+end

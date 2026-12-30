@@ -1,15 +1,15 @@
 """
-    readuff(filename::String) -> Vector{UFFDataset}
+    readuff(filename::AbstractString) -> Vector{UFFDataset}
 
 Reads a UFF (Universal File Format) file and parses its contents into a vector of UFFDataset objects.
 
 **Input**
-- `filename::String`: The path to the UFF file to be read.
+- `filename::AbstractString`: The path to the UFF file to be read.
 
 **Output**
 - `data::Vector{UFFDataset}`: A vector containing the parsed UFF datasets.
 """
-function readuff(filename::String)
+function readuff(filename::AbstractString)
 
     check_file_extension(filename)
 
@@ -51,16 +51,16 @@ end
 fileio_load(file::File{FileIO.format"UFF"}) = readuff(file.filename)
 
 """
-    writeuff(filename::String, data::Vector{UFFDataset}; w58b)
+    writeuff(filename::AbstractString, data::Vector{UFFDataset}; w58b)
 
 Writes a vector of UFFDataset objects to a UFF file.
 
 **Input**
-- `filename::String`: The path to the UFF file to be written.
+- `filename::AbstractString`: The path to the UFF file to be written.
 - `datasets::Vector{UFFDataset}`: A vector containing the UFF datasets to be written.
 - `w58b::Bool`: Optional flag to indicate if Dataset58 format must be written in binary format (default: false).
 """
-function writeuff(filename::String, datasets; w58b::Bool = false)
+function writeuff(filename::AbstractString, datasets; w58b::Bool = false)
     check_file_extension(filename)
 
     open(filename, "w") do io
@@ -77,7 +77,7 @@ function writeuff(filename::String, datasets; w58b::Bool = false)
 end
 
 # FileIO integration
-fileio_save(file::File{FileIO.format"UFF"}, data) = writeuff(file.filename, data)
+fileio_save(file::File{FileIO.format"UFF"}, data; kwargs...) = writeuff(file.filename, data; kwargs...)
 
 function check_file_extension(filename)
     extension = lstrip(splitext(filename)[2], '.')
