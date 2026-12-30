@@ -647,7 +647,8 @@ end
         frf(; fields...) = with(Dataset58(); func_type = 4, resp_dir = 1, ref_dir = 1, ord_dtype = 4, num_pts = 3,
                                 abs_spacing_type = 1, abs_increment = 1., data = ones(3), ord_spec_dtype = 12,
                                 ord_denom_spec_dtype = 13, fields...)
-        elements = readuff(joinpath(readpath, "dataset2414_node.unv"))[1]
+        # The unit of this result type is unknown
+        elements = with(readuff(joinpath(readpath, "dataset2414_node.unv"))[1]; result_type = 94)
         indices(entries) = getfield.(entries, :index)
         quietly(f) = Base.CoreLogging.with_logger(f, Base.CoreLogging.NullLogger())
 
@@ -1519,4 +1520,70 @@ end
         push!(Dataset82().line_nodes, 1)
         push!(Dataset15(color = [1]).node_ID, 1)
         @test isempty(Dataset82().line_nodes) && isempty(Dataset15().node_ID)
+end
+
+@testset "convert_to_si dataset2414" begin
+        L, F = 39.37, 0.2248
+        ds164() = Dataset164(9, "Test", 2, L, F, 1., 273.15)
+        quietly(f) = Base.CoreLogging.with_logger(f, Base.CoreLogging.NullLogger())
+        nodal(; fields...) = Dataset2414(; dataset_location = 1, data_characteristic = 2, result_type = 8, dtype = 4,
+                                         num_data_values = 3, data_info = (node_ID = [1, 2],), data_value = ones(2, 3), fields...)
+        convert_one(ds; strict = true) = convert_to_si!([ds], ds164(); strict)
+
+        # Result types of the specification: (translational, rotational)
+        for (types, translation, rotation) in (
+            ((8, 11, 12), 1/L, 1), ((4, 9, 32), 1/F, 1/(L*F)), ((2, 15, 19, 37, 47, 301), L^2/F, L/F), ((3, 20, 34, 35), 1, 1),
+            ((7, 10), 1/(L*F), 1/(L*F)), ((28,), 1/L, 1/L), ((29,), 1/L^2, 1/L^2), ((30,), 1/L^3, 1/L^3), ((31,), L/F, 1/(L*F)))
+            for result_type in types
+                ds = nodal(; result_type)
+                convert_one(ds)
+                @test ds.data_value ≈ fill(translation, 2, 3)
+                ds = nodal(; result_type, data_characteristic = 3, num_data_values = 6, dtype = 5, data_value = ones(ComplexF32, 2, 6))
+                convert_one(ds)
+                @test ds.data_value ≈ [fill(translation, 2, 3) fill(rotation, 2, 3)]
+            end
+        end
+
+        # Elements, with two layers: vectors of values
+        expected = [fill(1/L, 3); ones(3)]
+        ds = nodal(dataset_location = 2, data_characteristic = 3, num_data_values = 6, data_info = (elt_ID = [1, 2], ndv_per_elt = [12, 6]),
+                   data_value = [ones(12), ones(6)])
+        @test length(convert_one(ds).converted) == 1
+        @test ds.data_value ≈ [[expected; expected], expected]
+        # Nodes on elements and points: one row per node, with two layers
+        for location in (3, 5)
+            ds = nodal(dataset_location = location, data_characteristic = 3, num_data_values = 6, data_value = [ones(4, 12), ones(2, 6)])
+            convert_one(ds)
+            @test ds.data_value ≈ [repeat([expected; expected]', 4), repeat(expected', 2)]
+        end
+
+        # Not converted: unknown units, temperatures, stress resultants (forces and moments per length), integers
+        for fields in ((result_type = 94,), (result_type = 1001,), (result_type = 5,), (result_type = 13,), (result_type = 27,),
+                       (data_characteristic = 6, result_type = 4), (dtype = 1, data_value = ones(Int, 2, 3)),
+                       (dataset_location = 2, dtype = 1, data_value = [ones(Int, 3)]))
+            ds = nodal(; fields...)
+            before = deepcopy(ds.data_value)
+            report = quietly(() -> convert_one(ds; strict = false))
+            @test length(report.skipped) == 1 && !isempty(only(report.skipped).reason)
+            @test ds.data_value == before
+            @test_throws ArgumentError convert_one(ds)
+        end
+        # Modal mass
+        ds = nodal(analysis_type = 2, real_analysis_type = (frequency = 1., modal_mass = 2., modal_visc_dr = 0., modal_hyst_dr = 0.))
+        report = quietly(() -> convert_one(ds; strict = false))
+        @test length(report.converted) == 1 && occursin("modal mass", only(report.warnings).reason)
+        @test ds.real_analysis_type.modal_mass == 2
+
+        # Files, twice
+        for name in ("dataset2414_node", "dataset2414_elt", "dataset2414_node_elt")
+            data = [ds164(); readuff(joinpath(readpath, name * ".unv"))]
+            report = quietly(() -> convert_to_si!(data))
+            once = deepcopy(data[2].data_value)
+            quietly(() -> convert_to_si!(data))
+            @test data[2].data_value == once
+        end
+        # Energies of a dataset 55
+        ds = Dataset55(spec_dtype = 7, dtype = 2, data = ones(1, 2))
+        convert_one(ds)
+        @test ds.data ≈ fill(1/(L*F), 1, 2)
 end

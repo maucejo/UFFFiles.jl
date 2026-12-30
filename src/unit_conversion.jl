@@ -72,7 +72,7 @@ After the conversion, the length and force factors of each `Dataset164` of `data
 
 A `Dataset58` whose abscissa or z-axis value has a unit of length or force is *replaced* in `data` by a converted copy, since these numbers cannot be modified in place. The original dataset is not modified: use `data[i]` after the conversion, not a variable defined before. For the same reason, convert a part of a vector with `view(data, 1:2)`, not with the copy `data[1:2]`.
 
-The temperatures, the modal masses and the `Dataset2414` are not converted. The labels of the axes are not modified.
+The temperatures and the modal masses are not converted, nor the data whose unit is not given by the specification, such as the heat flux or the stress resultants of a `Dataset2414`. The labels of the axes are not modified.
 
 `convert_to_si!.(data, Ref(ds164))` converts each dataset separately. The abscissa and the z-axis value are then not converted, and a `Dataset164` of `data` is not modified and its factors overwrite those of `ds164`.
 """
@@ -185,15 +185,15 @@ Same as `data_exponents` for any dataset. Also verifies that the data can be mod
 conversion_exponents(::Union{Dataset82, Dataset151, Dataset1858, Dataset2412}) = (0, 0, 0), ""
 conversion_exponents(::Union{Dataset15, Dataset18, Dataset2411, Dataset2420}) = (1, 0, 0), ""
 conversion_exponents(::Dataset164) = (1, 1, 0), ""
-conversion_exponents(::Dataset2414) = nothing, "the conversion of this dataset is not implemented"
 conversion_exponents(::UFFDataset) = nothing, "this type of dataset is not supported"
 
-function conversion_exponents(ds::Union{Dataset55, Dataset58})
+function conversion_exponents(ds::Union{Dataset55, Dataset58, Dataset2414})
     exponents, reason = data_exponents(ds)
     if !isnothing(exponents) && has_unit(exponents)
-        T = eltype(ds.data)
-        if T <: Union{Integer, Rational, Complex{<:Integer}} || ds.data isa AbstractRange
-            return nothing, "the data, of type $(typeof(ds.data)), cannot be modified in place"
+        for array in data_arrays(ds)
+            if eltype(array) <: Union{Integer, Rational, Complex{<:Integer}} || array isa AbstractRange
+                return nothing, "the data, of type $(typeof(array)), cannot be modified in place"
+            end
         end
     end
 
@@ -233,12 +233,19 @@ function convertible_axes(ds::Dataset58)
     return collect(exponents), issues
 end
 
+# Arrays of numbers of a dataset. Those of a Dataset2414 are gathered in a vector if the data are not at nodes
+data_arrays(ds::Union{Dataset55, Dataset58}) = (ds.data,)
+data_arrays(ds::Dataset2414) = eltype(ds.data_value) <: AbstractArray ? ds.data_value : (ds.data_value,)
+
 # Other quantities of a converted dataset that remain in their original units
 unconverted_quantities(::UFFDataset) = String[]
 
-function unconverted_quantities(ds::Dataset55)
-    names = filter(name -> startswith(string(name), r"modal_mass|(real|imag)_modal"), collect(keys(ds.r8)))
-    all(name -> iszero(ds.r8[name]), names) && return String[]
+unconverted_quantities(ds::Dataset55) = unconverted_modal_quantities(ds.r8)
+unconverted_quantities(ds::Dataset2414) = unconverted_modal_quantities(ds.real_analysis_type)
+
+function unconverted_modal_quantities(record)
+    names = filter(name -> startswith(string(name), r"modal_mass|(real|imag)_modal"), collect(keys(record)))
+    all(name -> iszero(record[name]), names) && return String[]
     return ["the modal mass, or the modal A and B, are not converted"]
 end
 
@@ -257,6 +264,14 @@ end
 
 apply_factors!(ds::Union{Dataset15, Dataset2411}, factor) = ds.node_coords .*= factor
 apply_factors!(ds::Union{Dataset55, Dataset58}, factors) = ds.data .*= factors
+
+# The factors are given for each component. If there are several layers, the components are repeated.
+function apply_factors!(ds::Dataset2414, factors)
+    for array in data_arrays(ds), (j, column) in enumerate(axes(array, ndims(array)))
+        factor = factors[mod1(j, length(factors))]
+        selectdim(array, ndims(array), column:column) .*= factor
+    end
+end
 
 function apply_factors!(ds::Dataset18, factor)
     for vectors in (ds.cs_origin, ds.cs_x, ds.cs_xz), vector in vectors
@@ -352,16 +367,57 @@ function data_exponents(ds::Dataset55)
         return nothing, "the specific data type is General (1) and a Dataset55 does not give its unit"
     elseif ds.spec_dtype == 13
         return nothing, "the specific data type 13 is a strain energy density, or an excitation force in the files of I-DEAS Test"
-    elseif !(ds.spec_dtype in (2, 3, 4, 5, 8, 9, 11, 12, 15))
+    elseif !(ds.spec_dtype in (2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 15))
         return nothing, "the unit of the specific data type $(ds.spec_dtype) is not known"
     end
 
-    # An element force (4) has the unit of a reaction force (9)
-    spec_dtype = ds.spec_dtype == 4 ? 9 : ds.spec_dtype
-
     # 6 DOF vector: X, Y, Z, Rx, Ry, Rz
-    exponents = [unit_exponents(spec_dtype, ds.data_charac == 3 && i in 4:6) for i in axes(ds.data, 1)]
+    exponents = [result_exponents(ds.spec_dtype, ds.data_charac == 3 && i in 4:6) for i in axes(ds.data, 1)]
     return check_temperature(exponents)
+end
+
+function data_exponents(ds::Dataset2414)
+    if ds.data_characteristic == 6 # Fx, Fy, Fxy, Mx, My, Mxy, Vx, Vy
+        return nothing, "the unit of the stress resultants is not known"
+    elseif isnothing(result_exponents(ds.result_type, false))
+        return nothing, "the unit of the result type $(ds.result_type) is not known"
+    end
+
+    # 6 DOF vector: X, Y, Z, Rx, Ry, Rz, for each layer
+    ncomponents = ds.data_characteristic == 3 ? 6 : 1
+    return check_temperature([result_exponents(ds.result_type, i > 3) for i in 1:ncomponents])
+end
+
+"""
+    result_exponents(result_type, is_rotation)
+
+Returns the exponents `(length, force, temperature)` of the unit of a result type of dataset 2414, or `nothing` if it is not known. The types 2 to 12 and 15 are also those of dataset 55.
+"""
+function result_exponents(result_type, is_rotation)
+    if result_type in (7, 10)                         # Strain energy, kinetic energy
+        return (1, 1, 0)                              # Force * length, see dataset 58, Addendum A
+    elseif result_type in (28, 29, 30)                # Length, area, volume
+        return (result_type - 27, 0, 0)
+    end
+
+    # Specific data type of dataset 58 for the same quantity
+    spec_dtype = if result_type in (2, 19, 37, 47)    # Stress, ply stress, dynamic stress at nodes, stress component
+        2
+    elseif result_type in (3, 20, 34, 35)             # Strain, ply strain, plastic strain, creep strain
+        3
+    elseif result_type in (4, 9, 32)                  # Element force, reaction force, constraint forces
+        9
+    elseif result_type in (5, 8, 11, 12)              # Temperature, displacement, velocity, acceleration
+        result_type
+    elseif result_type in (15, 301)                   # Hydro-static pressure, sound pressure
+        15
+    elseif result_type == 31                          # Mass
+        16
+    else
+        return nothing
+    end
+
+    return unit_exponents(spec_dtype, is_rotation)
 end
 
 function check_temperature(exponents)
