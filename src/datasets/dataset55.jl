@@ -462,10 +462,12 @@ function parse_dataset55(io)
           push!(node_number, parse(Int, strip(r9)))
 
           # Record 10 - Format (6E13.5)
-          record10 = fortran_reals(readline(io))
           nv = 0
           while nv < ndv
+               record10 = fortran_reals(readline(io))
                r10 = @scanf(record10, "%13e%13e%13e%13e%13e%13e", Float64, Float64, Float64, Float64, Float64, Float64)[2:end]
+               # The last line can have fewer than 6 values
+               r10 = r10[1:min(6, ndv - nv)]
                nv += length(r10)
 
                if dtype == 2

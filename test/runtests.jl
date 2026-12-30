@@ -529,3 +529,40 @@ end
             end
         end
 end
+
+# Dataset55 - number of values per node: record 10 has at most 6 real numbers per line
+@testset "dataset55 values per node" begin
+        for dtype in (2, 5), ndv in (1, 2, 3, 6, 9)
+            nnodes = 2
+            # The values are all different
+            value(i, n) = dtype == 2 ? 100.0n + i : complex(100.0n + i, -(100.0n + i + 0.5))
+            expected = [value(i, n) for i in 1:ndv, n in 1:nnodes]
+
+            io = IOBuffer()
+            println(io, "    -1\n    55\nNONE\nNONE\nNONE\nNONE\nNONE")
+            println(io, join(lpad.((1, 2, 2, 8, dtype, ndv), 10)))
+            println(io, join(lpad.((2, 4, 0, 1), 10)))
+            println(io, join(lpad.((10.0, 1.0, 0.0, 0.0), 13)))
+            for n in 1:nnodes
+                println(io, lpad(n, 10))
+                reals = dtype == 2 ? expected[:, n] : collect(Iterators.flatten(reim.(expected[:, n])))
+                for line in Iterators.partition(reals, 6)
+                    println(io, join(@sprintf("%13.5E", x) for x in line))
+                end
+            end
+            println(io, "    -1")
+
+            mktempdir() do dir
+                file = joinpath(dir, "in.unv")
+                file1 = joinpath(dir, "out.unv")
+                write(file, take!(io))
+                ds = readuff(file)
+                @test ds[1].node_number == 1:nnodes
+                @test ds[1].data == expected
+                writeuff(file1, ds)
+                ds1 = readuff(file1)
+                @test ds1[1].node_number == 1:nnodes
+                @test ds1[1].data == expected
+            end
+        end
+end
