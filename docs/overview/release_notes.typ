@@ -8,16 +8,6 @@
 
 #title()
 
-= Unreleased
-
-- New function `frf_matrix` to gather the frequency response functions in an array (outputs, inputs, frequencies), with the option `normalize_sign` for the negative directions.
-
-- New `Dataset2420` (coordinate systems, double precision): reading, writing and conversion of the origins to SI units. *These datasets are now returned by* `readuff`, whereas they were skipped, or returned as `RawDataset`.
-
-- Every dataset can be created with keyword arguments: `Dataset58(func_type = 4, resp_node = 12, data = H)`. The positional constructors do not change.
-
-- `convert_to_si!` converts the `Dataset2414` whose unit is given by the specification, and the energies of a `Dataset55`. *These datasets were left unchanged*.
-
 = v1.3.0
 
 - `readuff(file; keep_unknown = true)` returns the datasets that are not supported as `RawDataset`, that `writeuff` writes without any change. By default, they are still skipped with a warning.
@@ -31,6 +21,14 @@
 - New function `validate` to check the consistency of a `Dataset58` and the nodes used by the datasets of a file.
 
 - Read the datasets 58b written in big endian.
+
+- New function `frf_matrix` to gather the frequency response functions in an array (outputs, inputs, frequencies), with the option `normalize_sign` for the negative directions.
+
+- New `Dataset2420` (coordinate systems, double precision): reading, writing and conversion of the origins to SI units. *These datasets are now returned by* `readuff`, whereas they were skipped.
+
+- Every dataset can be created with keyword arguments: `Dataset58(func_type = 4, resp_node = 12, data = H)`. The positional constructors do not change.
+
+- `convert_to_si!` converts the `Dataset2414` whose unit is given by the specification, and the energies of a `Dataset55`. *These datasets were left unchanged*.
 
 = v1.2.3
 
