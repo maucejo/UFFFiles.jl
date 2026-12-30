@@ -1,54 +1,55 @@
 """
-    readuff(filename::AbstractString) -> Vector{UFFDataset}
+    readuff(filename::AbstractString; keep_unknown = false) -> Vector{UFFDataset}
 
 Reads a UFF (Universal File Format) file and parses its contents into a vector of UFFDataset objects.
 
 **Input**
 - `filename::AbstractString`: The path to the UFF file to be read.
+- `keep_unknown::Bool`: If `true`, the datasets that are not supported are returned as `RawDataset`, that `writeuff` writes without any change. Otherwise, they are skipped with a warning.
 
 **Output**
 - `data::Vector{UFFDataset}`: A vector containing the parsed UFF datasets.
 """
-function readuff(filename::AbstractString)
-
+function readuff(filename::AbstractString; keep_unknown::Bool = false)
     check_file_extension(filename)
 
     # Initialize an array to hold parsed datasets
     data = Vector{UFFDataset}(undef, 0)
-    # https://discourse.julialang.org/t/readline-and-end-of-file/64384/4
     open(filename, "r") do io
-        while !eof(io)
-            # Look for dataset delimiter, out of the datasets the other lines are ignored
-            is_delimiter(readline(io)) || continue
-
-            # Determine dataset type from the following line & mark the position
-            mark(io)
-            line = readline(io)
-            while is_delimiter(line)
-                mark(io)
-                line = readline(io)
-            end
-
-            dtype = strip(first(line, 7))
-            if dtype in supported_datasets()
-                # Parse the block based on its dataset type
-                # https://stackoverflow.com/questions/34016768/julia-invoke-a-function-by-a-given-string/34023458#34023458
-                parse_function = getfield(UFFFiles, Symbol("parse_dataset", dtype))
-                push!(data, parse_function(io))
-            elseif !(isempty(dtype) && eof(io)) # Otherwise, isolated delimiter at the end of the file
-                @warn "Unsupported dataset type: $dtype - skipping this dataset"
-                while !eof(io) && !is_delimiter(readline(io))
-                    # Remove the -1 from the end of this dataset
-                end
-            end
+        reader = BlockReader(io)
+        while true
+            block = next_block!(reader)
+            isnothing(block) && break
+            dataset = parse_block(block, keep_unknown)
+            isnothing(dataset) || push!(data, dataset)
         end
     end
 
     return data
 end
 
+# Returns `nothing` if the dataset is skipped
+function parse_block(block, keep_unknown)
+    if block.number in supported_datasets()
+        # Parse the block based on its dataset type
+        # https://stackoverflow.com/questions/34016768/julia-invoke-a-function-by-a-given-string/34023458#34023458
+        parse_function = getfield(UFFFiles, Symbol("parse_dataset", block.number))
+        io = block_io(block)
+        # The header of a dataset 58b is read again by its parser
+        mark(io)
+        readline(io)
+        return parse_function(io)
+    elseif keep_unknown
+        isempty(block.closing) && @warn "The final delimiter \"    -1\" of the dataset $(block.number) is missing"
+        return RawDataset(block)
+    end
+
+    @warn "Unsupported dataset type: $(block.number) - skipping this dataset"
+    return nothing
+end
+
 # FileIO integration
-fileio_load(file::File{FileIO.format"UFF"}) = readuff(file.filename)
+fileio_load(file::File{FileIO.format"UFF"}; kwargs...) = readuff(file.filename; kwargs...)
 
 """
     writeuff(filename::AbstractString, data::Vector{UFFDataset}; w58b)
@@ -64,13 +65,17 @@ function writeuff(filename::AbstractString, datasets; w58b::Bool = false)
     check_file_extension(filename)
 
     open(filename, "w") do io
-        for dataset in datasets
-
+        for (i, dataset) in enumerate(datasets)
             # Particular handling for Dataset58b
             if dataset isa Dataset58
                 write_dataset(io, dataset, w58b = w58b)
             else
                 write_dataset(io, dataset)
+            end
+
+            # An unknown dataset read at the end of a file may have no final line break
+            if dataset isa RawDataset && last(dataset.delimiters) == "    -1" && i < length(datasets)
+                println(io)
             end
         end
     end

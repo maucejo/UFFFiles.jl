@@ -62,7 +62,7 @@ is_delimiter(line) = rstrip(line) == "    -1"
 Reads the next line of a dataset. Throws an error at the end of the file, where `readline` returns an empty line endlessly.
 """
 function read_record(io)
-    eof(io) && throw(ArgumentError("Unexpected end of file: a dataset is truncated."))
+    eof(io) && throw(ArgumentError("Unexpected end of file or dataset: some records are missing."))
     return readline(io)
 end
 
@@ -82,7 +82,7 @@ function read_delimiter(io)
         ignored += !all(isspace, line)
     end
 
-    @warn "The final delimiter \"    -1\" of the last dataset is missing"
+    @warn "The final delimiter \"    -1\" of a dataset is missing, or some of its records"
     return
 end
 

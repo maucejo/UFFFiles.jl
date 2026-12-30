@@ -1062,3 +1062,65 @@ end
         # The unit of a frequency does not depend on the direction
         @test isempty(convert_one(curve(resp_dir = 4, abs_spec_dtype = 18))[2].warnings)
 end
+
+@testset "unknown datasets" begin
+        nodes = read(joinpath(readpath, "dataset15.unv"))
+        text(str) = Vector{UInt8}(codeunits(str))
+        # Spaces and line breaks of all kinds, characters that are not UTF-8, and binary data that contain the delimiter
+        binary = [text("\n    -1\n    15\n"); 0x00:0xff; text("\n    -1\n")]
+        unknown = [
+            "2420" => text("    -1\n  2420\n         1\nPart é \n  1.0E+00   \n\n abc\n    -1\n"),
+            "9999" => text("    -1  \r\n  9999 more   \r\nabc\r\n    -1   \r\n"),
+            "123" => [text("    -1\n   123\n"); 0xff; 0xfe; 0x00; text("\n    -1\n")],
+            "77" => text("    -1\n    77\n    -1\n"),
+            "151b" => [text("    -1\n   151b     1     2" * lpad(2, 12) * lpad(length(binary), 12) * "\nline 1\n    -1\n"); binary; text("    -1\n")]
+        ]
+        blocks = last.(unknown)
+        mktempdir() do dir
+            file, copy = joinpath(dir, "file.unv"), joinpath(dir, "copy.unv")
+            content = [blocks[1]; nodes; blocks[2]; blocks[3]; blocks[5]; blocks[4]]
+            write(file, content)
+
+            # By default, nothing changes
+            data = @test_logs (:warn, r"2420") (:warn, r"9999") (:warn, r"123") (:warn, r"151b") (:warn, r"77") readuff(file)
+            @test dataset_type.(data) == [:Dataset15]
+
+            data = @test_logs readuff(file; keep_unknown = true)
+            @test dataset_type.(data) == [:RawDataset, :Dataset15, :RawDataset, :RawDataset, :RawDataset, :RawDataset]
+            @test [ds.number for ds in data if ds isa RawDataset] == ["2420", "9999", "123", "151b", "77"]
+            @test data[1].header == "  2420\n"
+            @test startswith(String(collect(data[1].content)), "         1\nPart é \n")
+
+            # Each block is written to the byte
+            for (_, block) in unknown
+                write(file, block)
+                writeuff(copy, readuff(file; keep_unknown = true))
+                @test read(copy) == block
+            end
+            # The written file contains all the blocks
+            writeuff(copy, data)
+            written = read(copy)
+            @test all(block -> !isnothing(findfirst(block, written)), blocks)
+            @test load(copy; keep_unknown = true)[2].node_coords ≈ data[2].node_coords
+
+            # No line break at the end of the file, or truncated dataset
+            write(file, blocks[1][1:end-1])
+            data = readuff(file; keep_unknown = true)
+            writeuff(copy, data)
+            @test read(copy) == blocks[1][1:end-1]
+            writeuff(copy, [data; data])
+            @test read(copy) == [blocks[1]; blocks[1][1:end-1]]
+            write(file, text("    -1\n  2420\nabc"))
+            data = @test_logs (:warn, r"delimiter") readuff(file; keep_unknown = true)
+            writeuff(copy, data)
+            @test read(copy, String) == "    -1\n  2420\nabc\n    -1\n"
+
+            # A dataset built by the user, and the other functions
+            raw = RawDataset("2420", "  2420\n", text("abc\n"))
+            writeuff(copy, [raw])
+            @test read(copy, String) == "    -1\n  2420\nabc\n    -1\n"
+            @test occursin("2420", sprint(show, raw))
+            report = Base.CoreLogging.with_logger(() -> convert_to_si!([raw]), Base.CoreLogging.NullLogger())
+            @test length(report.skipped) == 1
+        end
+end
