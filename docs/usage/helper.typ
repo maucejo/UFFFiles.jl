@@ -120,8 +120,8 @@ H, freq = collect_to_mat(filter(d -> d isa Dataset58, data))
 // api:begin docs collect_to_mat
 #api("Function", tone: "purple", [== `collect_to_mat` <collect_to_mat>])[
 ```julia
-collect_to_mat(dataset::Vector{Dataset55})
-collect_to_mat(dataset::Vector{Dataset58})
+collect_to_mat(dataset::Vector{<:Dataset55})
+collect_to_mat(dataset::Vector{<:Dataset58})
 ```
 
 Converts a vector of Dataset55 objects into a matrix of data values and a vector of corresponding x-values based on the analysis type.
@@ -129,7 +129,7 @@ Converts a vector of Dataset55 objects into a matrix of data values and a vector
 *Input*
 
 #fields(
-  ([`dataset`], [`Vector{Dataset55}`], [or `dataset::Vector{Dataset58}`: A vector of Dataset55 or Dataset58 objects to be converted]),
+  ([`dataset`], [`Vector{<:Dataset55}`], [or `dataset::Vector{<:Dataset58}`: A vector of Dataset55 or Dataset58 objects to be converted]),
 )
 
 *Outputs*
@@ -201,6 +201,58 @@ A named tuple `(; H, freq, outputs, inputs)`:
 
 ]
 // api:end
+
+= Quantities with units <units>
+
+If #link("https://github.com/JuliaPhysics/Unitful.jl")[Unitful.jl] is loaded, `with_units` returns the abscissa and the data of a `Dataset58`, or the coordinates of the nodes, with their SI units:
+
+```julia
+using UFFFiles, Unitful
+
+data = readuff("path/to/your/file.uff")
+convert_to_si!(data)
+
+frf = data[3]
+abscissa, H = with_units(frf)
+```
+
+// api:begin docs with_units
+#api("Function", tone: "purple", [== `with_units` <with_units>])[
+```julia
+with_units(ds::Dataset58, ds164 = nothing) -> (; abscissa, data)
+with_units(ds::Union{Dataset15, Dataset2411}, ds164 = nothing) -> Matrix
+```
+
+Returns the abscissa and the data of a function, or the coordinates of the nodes, as quantities of Unitful.jl in SI units. _Unitful must be loaded_: `using UFFFiles, Unitful`.
+
+*Input*
+
+- `ds`: The dataset. It is not modified.
+- `ds164`: The `Dataset164` of the file, whose factors convert the values to SI units. Without it, the values must already be in SI units, for example after `convert_to_si!`.
+
+*Note*
+
+The units are those of the specific data types of the dataset, in the direction of the function: for example `m*s^-2*N^-1` for an acceleration divided by an excitation force. An `ArgumentError` is thrown if the specification does not give the unit: unknown (0) or General (1) specific data type, temperatures, heat fluxes, spectral densities, etc.
+
+]
+// api:end
+
+= Plots <plots>
+
+If a backend of #link("https://docs.makie.org")[Makie] is loaded, the functions, the nodes and the trace lines can be plotted directly:
+
+```julia
+using UFFFiles, CairoMakie # or GLMakie
+
+data = readuff("path/to/your/file.uff")
+frf, nodes, trace = data[3], data[4], data[5] # Dataset58, Dataset15 or Dataset2411, Dataset82
+
+lines(frf; axis = (yscale = log10, xlabel = "Frequency (Hz)"))
+scatter(nodes)
+lines(nodes, trace)
+```
+
+The modulus is plotted if the data are complex. To plot something else, use the data: `lines(angle.(frf.data))`. The coordinates of the nodes are those of the file: the coordinate systems are not applied.
 
 = Check the datasets
 

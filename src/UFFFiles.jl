@@ -20,7 +20,7 @@ module UFFFiles
 
     # Helper functions
     export connectivity_matrix, convert_to_si!, dataset_type, collect_to_mat, frf_matrix,
-           srdc_doc, supported_datasets, supported_file_extensions, validate
+           srdc_doc, supported_datasets, supported_file_extensions, validate, with_units
 
     # Include files
     include("uff_utils.jl")
@@ -52,4 +52,5 @@ module UFFFiles
     include("unit_conversion.jl")
     include("validation.jl")
     include("frf_matrix.jl")
+    include("extensions.jl")
 end

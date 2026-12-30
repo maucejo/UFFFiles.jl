@@ -4,6 +4,7 @@ using Aqua
 using Glob
 using FileIO: load, save
 using Printf
+using Unitful: Unitful
 
 cd(@__DIR__)
 @show(pwd())
@@ -1690,4 +1691,56 @@ end
         bytes = read(joinpath(writepath, "fast.unv"))
         readuff(IOBuffer(bytes))
         @test Base.gc_alloc_count((@timed readuff(IOBuffer(bytes))).gcstats) < 10*2n
+end
+
+@testset "with_units" begin
+        # The message tells what is missing
+        code = "using UFFFiles; try; with_units(Dataset58()); catch e; showerror(stdout, e); end"
+        script = joinpath(mktempdir(), "hint.jl")
+        write(script, code)
+        output = read(`$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) $script`, String)
+        @test occursin("Unitful must be loaded", output)
+end
+
+@testset "with_units values" begin
+        u = Unitful
+        frf(; fields...) = Dataset58(; func_type = 4, resp_dir = 1, ref_dir = 1, abs_spacing_type = 1, abs_min = 1., abs_increment = 0.5,
+            abs_spec_dtype = 18, ord_spec_dtype = 12, ord_denom_spec_dtype = 13, data = ComplexF32[1, 2im], fields...)
+        abscissa, data = with_units(frf())
+        @test abscissa == [1., 1.5]*u.Hz && data == ComplexF32[1, 2im]*(u.m/u.s^2/u.N)
+        @test real(eltype(data).parameters[1]) == Float32
+
+        # Every specific data type has the dimension given by the table of the specification
+        for spec in (2, 3, 8, 9, 11, 12, 13, 15, 16), dir in (1, 5)
+            ds = frf(func_type = 1, resp_dir = dir, ord_spec_dtype = spec, ord_denom_spec_dtype = 0)
+            unit = u.unit(first(with_units(ds).data))
+            len, force, _ = UFFFiles.unit_exponents(spec, dir == 5)
+            # A force is a mass times a length divided by the square of a time
+            exponent(name) = sum((d.power for d in typeof(u.dimension(unit)).parameters[1] if u.name(d) == name), init = 0//1)
+            @test (exponent(:Mass), exponent(:Length)) == (force, len + force)
+        end
+
+        # Conversion with the factors of the dataset 164, the same as convert_to_si!
+        ds164 = Dataset164(conversion_length = 1000., conversion_force = 2.)
+        for fields in ((;), (func_type = 2, ord_denom_spec_dtype = 0), (resp_dir = -4,), (ref_dir = 6,), (abs_spec_dtype = 8,),
+                       (abs_spacing_type = 0, abscissa = Float32[1, 3]), (ord_spec_dtype = 2, ord_denom_spec_dtype = 0, func_type = 12))
+            ds = frf(; fields...)
+            quantities = with_units(ds, ds164)
+            converted = UFFFiles.UFFDataset[ds]
+            convert_to_si!(converted, deepcopy(ds164))
+            @test quantities.data ≈ with_units(converted[1]).data
+            @test collect(quantities.abscissa) ≈ collect(with_units(converted[1]).abscissa)
+        end
+        @test with_units(frf(func_type = 2)).data[1] == 1f0*(u.m/u.s^2/u.N)^2
+        @test with_units(frf(func_type = 6, ord_spec_dtype = 0)).data == [1, 2im]
+
+        # Unknown units
+        for fields in ((ord_spec_dtype = 0,), (ord_spec_dtype = 1,), (ord_spec_dtype = 5,), (ord_denom_spec_dtype = 6,), (func_type = 9,),
+                       (abs_spec_dtype = 0,), (abs_spec_dtype = 8, resp_dir = 4))
+            @test_throws ArgumentError with_units(frf(; fields...))
+        end
+        @test_throws ArgumentError with_units(frf(), Dataset164(conversion_length = 0.))
+
+        nodes = Dataset2411(nodes_ID = [1], node_coords = [1000. 2000. 0.])
+        @test with_units(nodes, ds164) == [1. 2. 0.]*u.m && nodes.node_coords == [1000. 2000. 0.]
 end

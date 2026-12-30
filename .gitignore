@@ -1,4 +1,5 @@
 /Manifest*.toml
+/test/makie/Manifest*.toml
 /test/datasets/face1.unv
 /test/datasets/short.unv
 /test/datasets/written_datasets

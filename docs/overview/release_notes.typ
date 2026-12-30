@@ -17,6 +17,10 @@
 
 - The datasets of a file are displayed on one line each, with their main information: `Dataset58(Frequency Response Function, response 12:-3, reference 1:3, 1024 points)`. A single dataset is still displayed with all its fields. *The output of* `print(ds)` *and* `string(ds)` *changes*: use `show(stdout, MIME("text/plain"), ds)` to get the detailed display.
 
+- New function `with_units`, available when Unitful.jl is loaded, to get the data of a `Dataset58` or the coordinates of the nodes with their SI units.
+
+- When Makie is loaded, `lines(ds)` plots a `Dataset58`, `scatter(nodes)` the nodes of a `Dataset15` or a `Dataset2411`, and `lines(nodes, trace)` a trace line (`Dataset82`).
+
 - Faster reading of the ASCII datasets, with the same results. For files of 20 to 40 MB: about 8 times faster for datasets 15, 55 and 2411, 13 times for dataset 2412 and up to 3 times for dataset 58.
 
 - A dataset 15, 55 or 2411 without any node is read as an empty dataset, instead of throwing an error.

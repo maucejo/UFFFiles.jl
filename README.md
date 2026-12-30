@@ -49,6 +49,10 @@ writeuff("path/to/save/file.uff", data)
 
 - Gather frequency response functions in an array (outputs × inputs × frequencies) `frf_matrix(data)`
 
+- Get quantities with units if Unitful.jl is loaded `with_units(ds)`
+
+- Plot functions, nodes and trace lines if Makie is loaded `lines(ds)`
+
 ## Supported formats
 
 Currently, `UFFFiles.jl` supports reading and writing UFF files with the following blocks:

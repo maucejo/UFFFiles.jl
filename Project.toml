@@ -9,9 +9,19 @@ FileIO = "5789e2e9-d7fb-5bc7-8068-2c6fae9b9549"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 Scanf = "6ef1bc8b-493b-44e1-8d40-549aa65c4b41"
 
+[weakdeps]
+Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+
+[extensions]
+UFFFilesMakieExt = "Makie"
+UFFFilesUnitfulExt = "Unitful"
+
 [compat]
 Dates = "<0.0.1, 1"
 FileIO = "1.18.0"
+Makie = "0.24"
 Printf = "<0.0.1, 1"
 Scanf = "0.5.4"
+Unitful = "1.22"
 julia = "1.10"

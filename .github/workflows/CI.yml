@@ -32,3 +32,15 @@ jobs:
       - uses: julia-actions/cache@v3
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+  makie:
+    name: Makie extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+      - uses: julia-actions/cache@v3
+      - run: julia --project=test/makie -e 'using Pkg; Pkg.develop(path = "."); Pkg.instantiate()'
+      - run: julia --project=test/makie test/makie/runtests.jl
