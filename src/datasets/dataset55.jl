@@ -451,14 +451,10 @@ function parse_dataset55(io)
 
      # Record 9 and 10
      node_number = Int[]
-     data, ndv = if dtype == 2
-          Vector{Float64}[], ndv_per_node
-     elseif dtype == 5
-          Vector{ComplexF64}[], 2ndv_per_node
-     end
+     values = Float64[] # A complex number is a pair of real numbers
+     ndv = dtype == 5 ? 2ndv_per_node : ndv_per_node
 
      # Start parsing from Record 9 and 10
-     _data = similar(eltype(data), 0)
      while (r9 = rstrip(read_record(io))) |> !is_delimiter
           # Record 9 - Format (I10)
           push!(node_number, parse(Int, strip(r9)))
@@ -467,21 +463,14 @@ function parse_dataset55(io)
           nv = 0
           while nv < ndv
                record10 = fortran_reals(read_record(io))
+               nmax = min(6, ndv - nv) # The last line can have fewer than 6 values
+               nv += nmax
+               append_fields!(values, record10, E13, nmax) && continue
                r10 = @scanf(record10, "%13e%13e%13e%13e%13e%13e", Float64, Float64, Float64, Float64, Float64, Float64)[2:end]
-               # The last line can have fewer than 6 values
-               r10 = r10[1:min(6, ndv - nv)]
-               nv += length(r10)
-
-               if dtype == 2
-                    append!(_data, r10)
-               elseif dtype == 5
-                    append!(_data, complex.(r10[1:2:end], r10[2:2:end]))
-               end
+               append!(values, r10[1:nmax])
           end
-
-          push!(data, copy(_data))
-          empty!(_data)
      end
+     data = reshape(dtype == 5 ? collect(reinterpret(ComplexF64, values)) : values, max(ndv_per_node, 0), length(node_number))
 
      # Parse r7 and r8 based on analysis_type
      if !isempty(r7_raw) && !isempty(r8_raw)
@@ -533,7 +522,7 @@ function parse_dataset55(io)
           r7,
           r8,
           node_number,
-          copy(reduce(hcat, data))
+          data
      )
 end
 

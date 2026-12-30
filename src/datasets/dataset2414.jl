@@ -798,7 +798,7 @@ function parse_dataset2414(io)
     _values = similar(eltype(data_value_raw), 0)
     while (r14 = rstrip(read_record(io))) |> !is_delimiter
         # Record 14
-        push!(data_info_raw, parse.(Int, split(strip(r14))))
+        push!(data_info_raw, append_all_fields!(Int[], r14, parse))
 
         if dataset_location == 3 || dataset_location == 5
             data_exp = data_info_raw[end][2]
@@ -819,10 +819,7 @@ function parse_dataset2414(io)
 
         # Record 15
         r15_data = data_type[]
-        while length(r15_data) < total_vals
-            r15 = fortran_reals(read_record(io))
-            append!(r15_data, parse_value2414.(data_type, split(strip(r15))))
-        end
+        read_values2414!(r15_data, io, total_vals)
 
         if dtype < 5
             append!(_values, r15_data)
@@ -1052,6 +1049,12 @@ function parse_dataset2414(io)
         data_info,
         data_value
     )
+end
+
+function read_values2414!(values::Vector{T}, io, total) where T
+    while length(values) < total
+        append_all_fields!(values, fortran_reals(read_record(io)), parse_value2414)
+    end
 end
 
 # Record 15 is written in FORMAT (6E13.5), even for integer data

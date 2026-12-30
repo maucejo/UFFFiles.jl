@@ -32,7 +32,94 @@ Replaces the exponent letter `D` of Fortran by `E` in a record that only contain
 **Output**
 - The record, whose numbers can be parsed.
 """
-fortran_reals(line) = replace(line, 'D' => 'E', 'd' => 'e')
+fortran_reals(line) = any(in((UInt8('D'), UInt8('d'))), codeunits(line)) ? replace(line, 'D' => 'E', 'd' => 'e') : line
+
+# Fast reading of the numbers of a line. It only handles the usual lines, where the numbers are separated by spaces and
+# not wider than their field. It gives up otherwise, and the parser of the dataset then reads the line with Scanf.
+struct Field{T <: Union{Int, AbstractFloat}}
+    width::Int
+end
+
+const I10 = Field{Int}(10)
+const E13 = Field{Float64}(13)
+const D25 = Field{Float64}(25)
+
+"""
+    read_fields(line, fields) -> Union{Tuple, Nothing}
+
+Reads one number per field, for example `read_fields(line, (I10, E13))`. Returns `nothing` if the line must be read with Scanf.
+"""
+read_fields(line, fields::Tuple) = next_fields((), line, 1, fields...)
+
+# Inlined to avoid the allocation of the intermediate tuples
+@inline next_fields(values, line, i) = values
+@inline function next_fields(values, line, i, field, others...)
+    number = next_number(line, i, field)
+    isnothing(number) && return nothing
+    return next_fields((values..., number[1]), line, number[2], others...)
+end
+
+"""
+    append_fields!(values, line, field, n) -> Bool
+
+Appends to `values` the first `n` numbers of a line. Returns `false`, without any change, if the line must be read with Scanf.
+"""
+function append_fields!(values, line, field, n)
+    count, i = length(values), 1
+    for _ in 1:n
+        number = next_number(line, i, field)
+        if isnothing(number)
+            resize!(values, count)
+            return false
+        end
+        value, i = number
+        push!(values, value)
+    end
+    return true
+end
+
+# Reads all the numbers of a line. `parse_field` reads those that `next_number` does not handle.
+function append_all_fields!(values::Vector{T}, line, parse_field) where T
+    n = count(i -> codeunit(line, i) != UInt8(' ') && (i == 1 || codeunit(line, i - 1) == UInt8(' ')), 1:ncodeunits(line))
+    append_fields!(values, line, Field{T}(typemax(Int)), n) || append!(values, parse_field.(T, split(line)))
+    return values
+end
+
+# Number that follows the position `i`, and position after it
+function next_number(line, i, field::Field{T}) where T
+    n = ncodeunits(line)
+    while i <= n && codeunit(line, i) == UInt8(' ')
+        i += 1
+    end
+    first = i
+    while i <= n && codeunit(line, i) != UInt8(' ')
+        i += 1
+    end
+    0 < i - first <= field.width || return nothing
+    value = parse_number(T, line, first, i - 1)
+    return isnothing(value) ? nothing : (value, i)
+end
+
+function parse_number(::Type{Int}, line, first, last)
+    sign = codeunit(line, first)
+    signed = sign == UInt8('-') || sign == UInt8('+')
+    first + signed <= last < first + 18 || return nothing # No overflow
+    value = 0
+    for i in first+signed:last
+        digit = codeunit(line, i) - UInt8('0') # Unsigned
+        digit <= 9 || return nothing
+        value = 10value + digit
+    end
+    return sign == UInt8('-') ? -value : value
+end
+
+function parse_number(::Type{T}, line, first, last) where {T <: AbstractFloat}
+    for i in first:last
+        c = codeunit(line, i)
+        UInt8('0') <= c <= UInt8('9') || c in (UInt8('.'), UInt8('-'), UInt8('+'), UInt8('E'), UInt8('e')) || return nothing
+    end
+    return tryparse(T, SubString(line, first, last))
+end
 
 """
     check_field_count(count, expected, record)
@@ -47,6 +134,12 @@ Throws an error if a record has fewer readable fields than expected. Otherwise, 
 function check_field_count(count, expected, record)
     count >= expected && return nothing
     throw(ArgumentError("Only $(max(count, 0)) of the $expected fields could be read in the record \"$record\"."))
+end
+
+# Fields read by `@scanf`, without their number
+function checked_fields(record, (count, fields...))
+    check_field_count(count, length(fields), record)
+    return fields
 end
 
 """

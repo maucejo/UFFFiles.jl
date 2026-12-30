@@ -258,8 +258,7 @@ function parse_dataset2412(io)
 
     while (r1 = rstrip(read_record(io))) |> !is_delimiter
         # Record 1 - (6I10)
-        elt, fed, pprop, mprop, col, nnode = @scanf(r1, "%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int)[2:end]
-        # elt, fed, pprop, mprop, col, nnode = parse.(Int, split(block[i]))
+        elt, fed, pprop, mprop, col, nnode = @something read_fields(r1, (I10, I10, I10, I10, I10, I10)) @scanf(r1, "%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int)[2:end]
         push!(elements_ID, elt)
         push!(fe_descriptor_id, fed)
         push!(phys_property, pprop)
@@ -267,7 +266,7 @@ function parse_dataset2412(io)
         push!(color, col)
         push!(nodes_per_elt, nnode)
 
-        if fed in [11, 21, 22, 23, 24]  # Beam elements
+        if fed in (11, 21, 22, 23, 24)  # Beam elements
             # Record 2 (beam info) - FORMAT(3I10)
             r2 = read_record(io)
             beam_orient, cross_sec_fore, cross_sec_aft = @scanf(r2, "%10d%10d%10d", Int, Int, Int)[2:end]
@@ -278,6 +277,7 @@ function parse_dataset2412(io)
         nodes_elt = Int[]
         while length(nodes_elt) < nnode
             r3 = read_record(io)
+            append_fields!(nodes_elt, r3, I10, min(8, nnode - length(nodes_elt))) && continue
             nodes = @scanf(r3, "%10d%10d%10d%10d%10d%10d%10d%10d", Int, Int, Int, Int, Int, Int, Int, Int)[2:end]
             # The last line can have fewer than 8 nodes
             append!(nodes_elt, nodes[1:min(8, nnode - length(nodes_elt))])

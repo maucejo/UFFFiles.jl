@@ -55,11 +55,11 @@ function parse_dataset2411(io)
     coord_system = similar(nodes_ID)
     disp_coord_system = similar(nodes_ID)
     color = similar(nodes_ID)
-    node_coords = Vector{Float64}[]
+    node_coords = Float64[]
 
     while (r1 = rstrip(read_record(io))) |> !is_delimiter
         # Record 1: 4I10
-        nid, cs, dcs, col = @scanf(r1, "%10d%10d%10d%10d", Int, Int, Int, Int)[2:end]
+        nid, cs, dcs, col = @something read_fields(r1, (I10, I10, I10, I10)) @scanf(r1, "%10d%10d%10d%10d", Int, Int, Int, Int)[2:end]
         push!(nodes_ID, nid)
         push!(coord_system, cs)
         push!(disp_coord_system, dcs)
@@ -67,9 +67,11 @@ function parse_dataset2411(io)
 
         # Record 2: 1P3D25.16
         r2 = fortran_reals(read_record(io))
-        nfields, x, y, z = @scanf(r2, "%25e%25e%25e", Float64, Float64, Float64)
-        check_field_count(nfields, 3, r2)
-        push!(node_coords, [x, y, z])
+        x, y, z = @something(
+            read_fields(r2, (D25, D25, D25)),
+            checked_fields(r2, @scanf(r2, "%25e%25e%25e", Float64, Float64, Float64))
+        )
+        push!(node_coords, x, y, z)
     end
 
     return Dataset2411(
@@ -77,7 +79,7 @@ function parse_dataset2411(io)
         coord_system,
         disp_coord_system,
         color,
-        reduce(hcat, node_coords)'
+        permutedims(reshape(node_coords, 3, :))
     )
 end
 

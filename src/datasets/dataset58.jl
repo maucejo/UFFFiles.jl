@@ -1,3 +1,44 @@
+# Reads `count` real numbers written on lines of `per_line` fields of the same width
+function read_reals(io, ::Type{T}, count, per_line, width) where T
+    values = Vector{T}(undef, count)
+    for i in 1:per_line:count
+        record = fortran_reals(read_record(io))
+        for j in 1:min(per_line, count - i + 1)
+            values[i+j-1] = parse(T, SubString(record, (j-1)*width + 1, j*width))
+        end
+    end
+    return values
+end
+
+# Reads `count` pairs of an abscissa and a double precision real number, 2(E13.5,E20.12)
+function read_real_pairs(io, count)
+    abscissa = Vector{Float32}(undef, count)
+    data = Vector{Float64}(undef, count)
+    for i in 1:2:count
+        record = fortran_reals(read_record(io))
+        abscissa[i] = parse(Float32, SubString(record, 1, 13))
+        data[i] = parse(Float64, SubString(record, 14, 33))
+        i + 1 > count && break
+        abscissa[i+1] = parse(Float32, SubString(record, 34, 46))
+        data[i+1] = parse(Float64, SubString(record, 47, 66))
+    end
+    return abscissa, data
+end
+
+# Reads `count` pairs of an abscissa and a double precision complex number, E13.5,2E20.12
+function read_complex_pairs(io, count)
+    abscissa = Vector{Float32}(undef, count)
+    data = Vector{ComplexF64}(undef, count)
+    for i in 1:count
+        record = fortran_reals(read_record(io))
+        abscissa[i] = parse(Float32, SubString(record, 1, 13))
+        real_part = parse(Float64, SubString(record, 14, 33))
+        imag_part = parse(Float64, SubString(record, 34, 53))
+        data[i] = real_part + imag_part*im
+    end
+    return abscissa, data
+end
+
 """
 Universal Dataset Number: 58
 
@@ -760,121 +801,49 @@ function parse_dataset58(io)
  # Record 12
      if (ord_dtype == 2 && abs_spacing_type == 1)
         # Case 1 - Real, Single Precision, Even Spacing 6E13.5
-        _data = Vector{Float32}(undef, num_pts)
-        n = 6     # numbers per line
-        fw = 13   # field width
-        for i in 1:n:num_pts
-            r12 = fortran_reals(read_record(io))
-            for j in 1:n
-                i + j - 1 > num_pts && break  # break if num_pts exceeded
-                _data[i+j-1] = parse(Float32, r12[(j-1)*fw+1:j*fw])
-            end
-        end
+        _data = read_reals(io, Float32, num_pts, 6, 13)
         abscissa = Float32[]
         data = _data
 
     elseif (ord_dtype == 2 && abs_spacing_type == 0)
         # Case 2 - Real, Single Precision, Uneven Spacing 6E13.5
-        _data = Vector{Float32}(undef, 2num_pts)
-        n = 6     # numbers per line
-        fw = 13   # field width
-        for i in 1:n:2num_pts
-            r12 = fortran_reals(read_record(io))
-            for j in 1:n
-                i + j - 1 > 2num_pts && break  # break if num_pts exceeded
-                _data[i+j-1] = parse(Float32, r12[(j-1)*fw+1:j*fw])
-            end
-        end
+        _data = read_reals(io, Float32, 2num_pts, 6, 13)
         tmp = reshape(reinterpret(Float32, _data), (2, :))'
         abscissa = tmp[:, 1]
         data = tmp[:, 2]
 
     elseif (ord_dtype == 5 && abs_spacing_type == 1)
         # Case 3 - Complex, Single Precision, Even Spacing 6E13.5
-        _data = Vector{Float32}(undef, 2num_pts)
-        n = 6     # numbers per line
-        fw = 13   # field width
-        for i in 1:n:2num_pts
-            r12 = fortran_reals(read_record(io))
-            for j in 1:n
-                i + j - 1 > 2num_pts && break  # break if num_pts exceeded
-                _data[i+j-1] = parse(Float32, r12[(j-1)*fw+1:j*fw])
-            end
-        end
+        _data = read_reals(io, Float32, 2num_pts, 6, 13)
         abscissa = Float32[]
         data = reinterpret(ComplexF32, _data)
 
     elseif (ord_dtype == 5 && abs_spacing_type == 0)
         # Case 4 - Complex, Single Precision, Uneven Spacing 6E13.5
-        _data = Vector{Float32}(undef, 3num_pts)
-        n = 6     # numbers per line
-        fw = 13   # field width
-        for i in 1:n:3num_pts
-            r12 = fortran_reals(read_record(io))
-            for j in 1:n
-                i + j - 1 > 3num_pts && break  # break if num_pts exceeded
-                _data[i+j-1] = parse(Float32, r12[(j-1)*fw+1:j*fw])
-            end
-        end
+        _data = read_reals(io, Float32, 3num_pts, 6, 13)
         tmp = reshape(reinterpret(Float32, _data), (3, :))'
         abscissa = tmp[:, 1]
         data = reinterpret(ComplexF32, vec(tmp[:, 2:3]'))
 
     elseif (ord_dtype == 4 && abs_spacing_type == 1)
         # Case 5 - Real, Double Precision, Even Spacing 4E20.12
-        _data = Vector{Float64}(undef, num_pts)
-        n = 4     # numbers per line
-        fw = 20   # field width
-        for i in 1:n:num_pts
-            r12 = fortran_reals(read_record(io))
-            for j in 1:n
-                i + j - 1 > num_pts && break  # break if num_pts exceeded
-                _data[i+j-1] = parse(Float64, r12[(j-1)*fw+1:j*fw])
-            end
-        end
+        _data = read_reals(io, Float64, num_pts, 4, 20)
         abscissa = Float32[]
         data = reinterpret(Float64, _data)
 
     elseif (ord_dtype == 4 && abs_spacing_type == 0)
         # Case 6 - Real, Double Precision, Uneven Spacing 2(E13.5,E20.12)
-        abscissa = Vector{Float32}(undef, num_pts)
-        data = Vector{Float64}(undef, num_pts)
-        n = 4           # numbers per line
-        for i in 1:2:num_pts
-            r12 = fortran_reals(read_record(io))
-            abscissa[i] = parse(Float32, r12[1:13])
-            data[i] = parse(Float64, r12[14:33])
-            i + 1 > num_pts && break  # break if num_pts exceeded
-            abscissa[i+1] = parse(Float32, r12[34:46])
-            data[i+1] = parse(Float64, r12[47:66])
-        end
+        abscissa, data = read_real_pairs(io, num_pts)
 
     elseif (ord_dtype == 6 && abs_spacing_type == 1)
         # Case 7 - Complex, Double Precision, Even Spacing 4E20.12
-        _data = Vector{Float64}(undef, 2num_pts)
-        n = 4     # numbers per line
-        fw = 20   # field width
-        for i in 1:n:2num_pts
-            r12 = fortran_reals(read_record(io))
-            for j in 1:n
-                i + j - 1 > 2num_pts && break  # break if num_pts exceeded
-                _data[i+j-1] = parse(Float64, r12[(j-1)*fw+1:j*fw])
-            end
-        end
+        _data = read_reals(io, Float64, 2num_pts, 4, 20)
         abscissa = Float32[]
         data = reinterpret(ComplexF64, _data)
 
       elseif (ord_dtype == 6 && abs_spacing_type == 0)
         # Case 8 - Complex, Double Precision, Uneven Spacing E13.5,2E20.12
-        abscissa = Vector{Float32}(undef, num_pts)
-        data = Vector{ComplexF64}(undef, num_pts)
-        for i in 1:num_pts
-            r12 = fortran_reals(read_record(io))
-            abscissa[i] = parse(Float32, r12[1:13])
-            tmpreal = parse(Float64, r12[14:33])
-            tmpimag = parse(Float64, r12[34:53])
-            data[i] = tmpreal + tmpimag*im
-        end
+        abscissa, data = read_complex_pairs(io, num_pts)
     end
 
   # Read trailing "    -1"

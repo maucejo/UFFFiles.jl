@@ -1648,3 +1648,46 @@ end
         ds = Dataset2414(int_analysis_type = (a = 1, b = 2, c = 3, d = 4, e = 5, f = 6))
         @test occursin("d: Int64 4", detailed(ds)) && occursin("... (2 more fields)", detailed(ds))
 end
+
+@testset "fast reading of the numbers" begin
+        read_fields, append_fields! = UFFFiles.read_fields, UFFFiles.append_fields!
+        I10, E13, D25 = UFFFiles.I10, UFFFiles.E13, UFFFiles.D25
+
+        # The same values as Scanf, or nothing: the line is then read by Scanf
+        for line in ("         1         2         3", "1 2 3", "+5 -3 007", "         1         2         3  \t", "1\t2 3",
+                     "1234567890         2         3", "  123456781234567890         3", "1 2", "", "1 2 x", "1 2.5 3", "1 2 0x1F", "1 é 3", "- 1 2")
+            values = read_fields(line, (I10, I10, I10))
+            @test isnothing(values) || (3, values...) === (UFFFiles.@scanf(line, "%10d%10d%10d", Int, Int, Int))
+        end
+        for line in ("  1.00000E+00 -2.50000E-10", "1 2", ".5 5.", "-0.0 1e400", "1.0e5 1.E-400", "1.00000E+00-1.00000E+00", "1.0+10 2", "1.5D3 2",
+                     "NaN Inf", "0x1p3 1", "1.0", "1.0 .", "1.23456789012345 1")
+            values = read_fields(line, (E13, E13))
+            @test isnothing(values) || (2, values...) === (UFFFiles.@scanf(line, "%13e%13e", Float64, Float64))
+        end
+        @test read_fields("         1         2         3", (I10, I10, I10)) === (1, 2, 3)
+        @test read_fields("        12  1.00000E+00", (I10, E13)) === (12, 1.)
+        @test read_fields(SubString("x 12 -2.5D", 2, 9), (I10, E13)) === (12, -2.5)
+        @test isnothing(read_fields("  123456781234567890", (I10, I10)))
+        values = [0.]
+        @test append_fields!(values, " 1.0 2.0 3.0", E13, 2) && values == [0, 1, 2]
+        @test !append_fields!(values, " 1.0 x", E13, 2) && values == [0, 1, 2]
+        @test !append_fields!(values, " 1.0", E13, 2) && values == [0, 1, 2]
+
+        # Lines that are not written as usual
+        ds(number, lines...) = only(readuff(IOBuffer(join(("    -1", lpad(number, 6), lines..., "    -1", ""), "\n"))))
+        @test ds(15, "1 2 3 4 1.5D+01 2.5 -3", "         5         6         7         8  1.00000E+00-2.00000E+00  3.00000E+00").node_coords == [15 2.5 -3; 1 -2 3]
+        @test ds(2411, "1 2 3 4", "   1.0000000000000000D+00   2.0000000000000000d-01   3.0000000000000000E+00").node_coords == [1 0.2 3]
+        elements = ds(2412, "1 115 1 1 7 9", "1 2 3 4 5 6 7 8", "9", "2 21 1 1 7 2", "0 1 2", "3 4")
+        @test elements.connectivity == [1:9, [3, 4]] && elements.beam_info == [[0, 1, 2]]
+        header = ("a", "b", "c", "d", "e", "1 5 3 8 5 4", "2 1 1 1 0 0 0 0", " 0.0"^6)
+        nodal = ds(55, header..., "7", "1.0 2.0 3.0 4.0 5.0 6.0", "7.0 8.0D0", "9", "  1.00000E+00-1.00000E+00  0.00000E+00  0.00000E+00  0.00000E+00  0.00000E+00", " 1. 2.")
+        @test nodal.node_number == [7, 9] && nodal.data == [1+2im 1-1im; 3+4im 0; 5+6im 0; 7+8im 1+2im]
+
+        # Number of allocations: a few ones per line
+        n = 5000
+        writeuff(joinpath(writepath, "fast.unv"), [Dataset55(analysis_type = 5, r7 = (field1 = 2, field2 = 1, load_case_num = 1, freq_step_num = 1),
+            r8 = (freq = 1.,), dtype = 5, ndv_per_node = 3, node_number = collect(1:n), data = rand(ComplexF64, 3, n))])
+        bytes = read(joinpath(writepath, "fast.unv"))
+        readuff(IOBuffer(bytes))
+        @test Base.gc_alloc_count((@timed readuff(IOBuffer(bytes))).gcstats) < 10*2n
+end

@@ -52,18 +52,20 @@ function parse_dataset15(io)
     def_cs_num = Int[]
     disp_cs_num = Int[]
     color = Int[]
-    node_coords = Vector{Float64}[]
+    node_coords = Float64[]
 
     while (r1 = rstrip(read_record(io))) |> !is_delimiter
         r1 = fortran_reals(r1)
-        nfields, nid, dcs, disp_cs, col, x, y, z = @scanf(r1, "%10d%10d%10d%10d%13e%13e%13e", Int, Int, Int, Int, Float64, Float64, Float64)
-        check_field_count(nfields, 7, r1)
+        nid, dcs, disp_cs, col, x, y, z = @something(
+            read_fields(r1, (I10, I10, I10, I10, E13, E13, E13)),
+            checked_fields(r1, @scanf(r1, "%10d%10d%10d%10d%13e%13e%13e", Int, Int, Int, Int, Float64, Float64, Float64))
+        )
 
         push!(node_ID, nid)
         push!(def_cs_num, dcs)
         push!(disp_cs_num, disp_cs)
         push!(color, col)
-        push!(node_coords, [x, y, z])
+        push!(node_coords, x, y, z)
     end
 
     return Dataset15(
@@ -71,7 +73,7 @@ function parse_dataset15(io)
         def_cs_num,
         disp_cs_num,
         color,
-        reduce(hcat, node_coords)'
+        permutedims(reshape(node_coords, 3, :))
     )
 end
 
